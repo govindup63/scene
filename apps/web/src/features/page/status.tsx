@@ -1,0 +1,66 @@
+import { Button } from "../../components/ui";
+import type { SyncStatus } from "../../lib/collab";
+
+const LABELS: Record<SyncStatus, string> = {
+	saved: "Saved",
+	saving: "Saving…",
+	offline: "Offline (changes kept on this device)",
+	connecting: "Connecting…",
+	denied: "Not syncing",
+};
+
+const DOTS: Record<SyncStatus, string> = {
+	saved: "bg-emerald-600",
+	saving: "bg-amber-500",
+	offline: "bg-muted",
+	connecting: "bg-muted",
+	denied: "bg-danger",
+};
+
+export function SaveStatus({ status }: { status: SyncStatus }) {
+	return (
+		<span role="status" className="inline-flex items-center gap-2">
+			<span aria-hidden className={`size-2 rounded-full ${DOTS[status]}`} />
+			{LABELS[status]}
+		</span>
+	);
+}
+
+export function ConnectionNotice({
+	status,
+	deniedReason,
+	onDownload,
+}: {
+	status: SyncStatus;
+	deniedReason: string | null;
+	onDownload: () => void;
+}) {
+	if (status === "offline") {
+		return (
+			<div
+				role="alert"
+				className="border-b border-rule bg-accent-soft px-6 py-2 text-center text-sm text-ink"
+			>
+				You are offline. Keep writing: your changes are kept on this device and
+				sent when the connection returns.
+			</div>
+		);
+	}
+	if (status === "denied") {
+		return (
+			<div
+				role="alert"
+				className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-danger/40 bg-accent-soft px-6 py-3 text-sm text-ink"
+			>
+				<span>
+					{deniedReason ?? "You no longer have access to this script."} Changes
+					made here are not being sent.
+				</span>
+				<Button variant="secondary" onClick={onDownload}>
+					Download my copy (Fountain)
+				</Button>
+			</div>
+		);
+	}
+	return null;
+}

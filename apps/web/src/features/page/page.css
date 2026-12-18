@@ -1,0 +1,67 @@
+.script-page {
+	box-sizing: border-box;
+	width: 8.5in;
+	min-height: 11in;
+	padding: 1in 1in 1in 1.5in;
+	background: #ffffff;
+	color: #1a1a1a;
+	font-family: var(--font-mono);
+	font-size: 12pt;
+	line-height: 12pt;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	caret-color: #1a1a1a;
+	box-shadow:
+		0 1px 2px rgb(0 0 0 / 0.08),
+		0 4px 16px rgb(0 0 0 / 0.06);
+	outline: none;
+}
+
+.script-page ::selection {
+	background-color: #f1e3dc;
+}
+
+.script-page p {
+	margin: 0;
+}
+
+.script-page p[data-element="parenthetical"]::before {
+	content: "(";
+}
+
+.script-page p[data-element="parenthetical"]::after {
+	content: ")";
+}
+
+.script-page .collaboration-carets__caret {
+	position: relative;
+	margin-left: -1px;
+	margin-right: -1px;
+	border-left: 1px solid;
+	border-right: 1px solid;
+	word-break: normal;
+	pointer-events: none;
+}
+
+.script-page .collaboration-carets__label {
+	position: absolute;
+	top: -1.4em;
+	left: -1px;
+	padding: 0.1rem 0.35rem;
+	border-radius: 3px 3px 3px 0;
+	color: #ffffff;
+	font-family: var(--font-sans);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: normal;
+	white-space: nowrap;
+	text-transform: none;
+	user-select: none;
+}
+
+.script-page p.cue-link {
+	text-decoration-line: underline;
+	text-decoration-style: dotted;
+	text-decoration-color: rgb(26 26 26 / 0.35);
+	text-underline-offset: 3px;
+}

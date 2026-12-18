@@ -1,0 +1,23 @@
+{
+	"name": "scene",
+	"private": true,
+	"type": "module",
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
+	"scripts": {
+		"dev": "bun run --filter '*' dev",
+		"build": "bun run --filter '*' build",
+		"typecheck": "bun run --filter '*' typecheck",
+		"lint": "biome check .",
+		"check": "biome check . && bun run typecheck",
+		"test": "bun run --filter '*' test",
+		"e2e": "bun run --filter @scene/web e2e"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.0.0",
+		"typescript": "^5.9.0",
+		"vitest": "^3.2.0"
+	}
+}

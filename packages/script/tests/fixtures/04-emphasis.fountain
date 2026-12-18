@@ -1,0 +1,12 @@
+INT. STUDIO - DAY
+
+She reads *italic*, **bold**, ***bold italic***, and _underlined_ words.
+
+Mixed: **bold *and italic* inside** with _under **bold** line_.
+
+Literal stars: 5 \* 3 = 15 and a \_name\_ with escapes.
+
+An unclosed * stays literal and so does a lone _ here.
+
+KAI
+I *really* mean it.
