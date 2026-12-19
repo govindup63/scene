@@ -281,5 +281,11 @@ spec, which becomes a plan and then a task list, and the code follows the tasks.
 
 ## Licence
 
-Not decided yet. The choice is between MIT and AGPL-3.0. Until a `LICENSE` file is added, no
-licence is granted.
+Scene is free software under the GNU Affero General Public License, version 3 (AGPL-3.0). The
+full text is in [`LICENSE`](LICENSE).
+
+In practice: you can use Scene, change it, and run your own instance for anyone you like. If you
+run a changed version as a service that other people use over a network, you have to offer those
+people the source of your changes under the same licence.
+
+Copyright (C) 2026 Govind Pandey.

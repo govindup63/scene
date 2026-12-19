@@ -452,5 +452,4 @@ every uploaded file.
 - Scripts are written in left-to-right languages in this version.
 - Comic scripts and two-column audio-visual scripts are later format additions; the four formats
   in FR-006 are enough to prove that formats are pluggable.
-- The licence (MIT or AGPL-3.0) is decided before the first public release and does not affect
-  this spec.
+- The licence is AGPL-3.0 (decided 2026-12-20). It does not affect this spec.

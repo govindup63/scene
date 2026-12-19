@@ -5,7 +5,7 @@ Modified principles: none (first ratification)
 Added sections: Core Principles I to VII, Technology Constraints, Development Workflow, Governance
 Removed sections: none
 Follow-up TODOs:
-- TODO(LICENSE): MIT or AGPL-3.0 is not decided yet. Decide before the first public release.
+- None. The licence was decided on 2026-12-20: AGPL-3.0 (see `LICENSE`).
 -->
 
 # Scene Constitution
