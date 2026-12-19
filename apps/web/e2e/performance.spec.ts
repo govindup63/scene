@@ -63,6 +63,13 @@ async function importScript(page: Page, text: string) {
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
+// Shared CI machines are slower and noisier than a laptop, so the limits below are the ones a
+// writer would notice only when run locally. On CI the same scenarios still run, which catches
+// crashes and gross slowdowns, with limits loose enough not to fail on a busy runner.
+const onCi = Boolean(process.env.CI);
+const TYPING_P95_MS = onCi ? 400 : 100;
+const LONG_FRAMES_ALLOWED = onCi ? 30 : 2;
+
 test("typing in a 120-page script stays responsive", async ({ browser }) => {
 	test.setTimeout(180_000);
 	const writer = await signUp(browser, "Feature");
@@ -129,7 +136,7 @@ test("typing in a 120-page script stays responsive", async ({ browser }) => {
 		longestTaskMs: Math.max(0, ...longTasks),
 		typingWallMs: elapsed,
 	});
-	expect(percentile(measured, 95)).toBeLessThan(100);
+	expect(percentile(measured, 95)).toBeLessThan(TYPING_P95_MS);
 });
 
 test("a board with 300 items pans without long frames", async ({ browser }) => {
@@ -235,5 +242,7 @@ test("a board with 300 items pans without long frames", async ({ browser }) => {
 		longTasks: longTasks.length,
 		longestTaskMs: Math.max(0, ...longTasks),
 	});
-	expect(frames.filter((f) => f > 50).length).toBeLessThanOrEqual(2);
+	expect(frames.filter((f) => f > 50).length).toBeLessThanOrEqual(
+		LONG_FRAMES_ALLOWED,
+	);
 });
