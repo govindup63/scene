@@ -70,3 +70,20 @@ export const openInstance = {
 		body: { signupMode: "open", hasUsers: true, maxUploadBytes: 52428800 },
 	},
 };
+
+// Leaves every GET of this path waiting, so a test can see the loading state.
+export function hang(path: string) {
+	const answer = globalThis.fetch;
+	vi.stubGlobal(
+		"fetch",
+		vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+			const url = new URL(
+				input instanceof Request ? input.url : String(input),
+				"http://localhost",
+			);
+			if (url.pathname === path && (init?.method ?? "GET") === "GET")
+				return new Promise<Response>(() => {});
+			return answer(input, init);
+		}),
+	);
+}

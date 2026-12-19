@@ -2,7 +2,7 @@ import type { Role } from "@scene/shared";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { mockFetch, signedIn } from "./helpers";
+import { hang, mockFetch, signedIn } from "./helpers";
 import { currentLocation, renderAt } from "./render";
 
 const monsoon = {
@@ -50,7 +50,7 @@ function routes(myRole: Role) {
 
 async function openMembers() {
 	const user = userEvent.setup();
-	await user.click(await screen.findByRole("button", { name: "Members" }));
+	await user.click(await screen.findByRole("button", { name: "Share" }));
 	const dialog = await screen.findByRole("dialog", { name: "Members" });
 	await within(dialog).findByText("Ben");
 	return { user, dialog };
@@ -236,5 +236,26 @@ describe("invite dialog", () => {
 			([, init]) => init?.method === "POST",
 		);
 		expect(JSON.parse(String(call?.[1]?.body))).toEqual({ role: "viewer" });
+	});
+
+	it("shows still rows while members load", async () => {
+		mockFetch(routes("owner"));
+		hang("/api/projects/p1/members");
+		renderAt("/p/p1/script");
+		const user = userEvent.setup();
+		await user.click(await screen.findByRole("button", { name: "Share" }));
+		const dialog = await screen.findByRole("dialog", { name: "Members" });
+		expect(
+			await within(dialog).findByRole("status", { name: "Loading members" }),
+		).toBeInTheDocument();
+		expect(within(dialog).queryByText(/Loading…/)).not.toBeInTheDocument();
+	});
+
+	it("draws an avatar for every member", async () => {
+		mockFetch(routes("owner"));
+		renderAt("/p/p1/script");
+		const { dialog } = await openMembers();
+		for (const name of ["Asha", "Ben", "Chitra"])
+			expect(within(dialog).getByRole("img", { name })).toBeInTheDocument();
 	});
 });

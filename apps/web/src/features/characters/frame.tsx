@@ -1,6 +1,7 @@
 import { normalizeCharacterName } from "@scene/script";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactFlowInstance, useReactFlow } from "@xyflow/react";
+import { Pencil, X } from "lucide-react";
 import {
 	createContext,
 	type FormEvent,
@@ -14,14 +15,14 @@ import {
 	useState,
 } from "react";
 import { useSearchParams } from "react-router";
+import { revisionColor } from "../../components/Avatar";
+import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { Field } from "../../components/Field";
+import { IconButton } from "../../components/IconButton";
+import { Skeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toast";
-import {
-	Button,
-	ErrorText,
-	errorMessage,
-	Modal,
-	TextField,
-} from "../../components/ui";
+import { Busy, ErrorText, errorMessage } from "../../components/ui";
 import { api, isApiError } from "../../lib/api";
 import type { Character } from "../../lib/api-types";
 import { useCollabDoc } from "../../lib/collab";
@@ -115,6 +116,7 @@ export const CharacterFrameNode = memo(function CharacterFrameNode({
 	const item = data.item;
 	if (item.type !== "character") return null;
 	const name = characterName(characters, item.characterRef);
+	const color = revisionColor(item.characterRef);
 	return (
 		<>
 			<div className="pointer-events-auto">
@@ -127,36 +129,42 @@ export const CharacterFrameNode = memo(function CharacterFrameNode({
 			</div>
 			<div
 				data-testid="character-frame"
-				className={`h-full w-full rounded-lg border-2 border-dashed ${selected ? "border-accent" : "border-ink-soft/40"}`}
+				className={`h-full w-full rounded-card border-2 border-dashed transition-colors duration-press ${selected ? "border-ink" : "border-rule-strong"}`}
+				style={{
+					backgroundColor: `color-mix(in srgb, ${color} 7%, transparent)`,
+				}}
 			>
-				<div className="pointer-events-auto flex w-fit max-w-full items-center gap-2 rounded-br-md rounded-tl-md bg-sheet/90 px-3 py-1.5">
-					<span
-						className={`truncate font-serif text-xl ${name ? "text-ink" : "text-muted italic"}`}
-					>
+				{/* The tab is the character's colour as revision paper: a pale sheet in the light theme
+				    and the full colour in the dark one, so ink-dark text reads on both. */}
+				<div
+					data-testid="character-tab"
+					className="group pointer-events-auto -mt-0.5 -ml-0.5 flex h-8 w-fit max-w-full items-center gap-1 rounded-tl-card rounded-br-card pr-1 pl-3"
+					style={{
+						backgroundColor: `light-dark(color-mix(in srgb, ${color} 45%, var(--color-raised)), ${color})`,
+						color: "light-dark(var(--color-ink), var(--color-on-ink))",
+					}}
+				>
+					<span className={`truncate text-strong ${name ? "" : "italic"}`}>
 						{name ?? "Deleted character"}
 					</span>
 					{canEdit && actions ? (
-						<span className="nodrag flex gap-1">
+						<span
+							className={`nodrag flex transition-opacity duration-press group-focus-within:opacity-100 group-hover:opacity-100 [&_.btn]:text-current [&_.btn]:hover:bg-current/15 ${selected ? "opacity-100" : "opacity-0"}`}
+						>
 							{name ? (
-								<button
-									type="button"
-									aria-label={`Rename ${name}`}
-									title="Rename"
+								<IconButton
+									label={`Rename ${name}`}
+									size="sm"
+									icon={<Pencil size={14} strokeWidth={1.5} />}
 									onClick={() => actions.rename(id)}
-									className="rounded px-1.5 py-0.5 text-xs text-muted hover:bg-rule/60 hover:text-ink"
-								>
-									✎
-								</button>
+								/>
 							) : null}
-							<button
-								type="button"
-								aria-label={`Delete ${name ?? "frame"}`}
-								title="Delete"
+							<IconButton
+								label={`Delete ${name ?? "frame"}`}
+								size="sm"
+								icon={<X size={14} strokeWidth={1.5} />}
 								onClick={() => actions.remove([id])}
-								className="rounded px-1.5 py-0.5 text-xs text-muted hover:bg-rule/60 hover:text-danger"
-							>
-								×
-							</button>
+							/>
 						</span>
 					) : null}
 				</div>
@@ -208,7 +216,7 @@ function NameDialog({
 	}
 
 	return (
-		<Modal
+		<Dialog
 			open={open}
 			onOpenChange={(next) => {
 				if (!next) onClose();
@@ -217,7 +225,7 @@ function NameDialog({
 			description={description}
 		>
 			<form onSubmit={submit} className="flex flex-col gap-4">
-				<TextField
+				<Field
 					label="Name"
 					autoFocus
 					value={name}
@@ -236,13 +244,13 @@ function NameDialog({
 					</Button>
 				</div>
 			</form>
-		</Modal>
+		</Dialog>
 	);
 }
 
 // Opens the script in the background, renames the cues once it has synced with the server, and
 // waits for the change to reach the server before letting the document go.
-function ScriptRename({
+export function ScriptRename({
 	projectId,
 	from,
 	to,
@@ -269,9 +277,13 @@ function ScriptRename({
 			onDone(count.current);
 	}, [synced, collab, from, to, onDone]);
 	return (
-		<p role="status" className="text-sm text-muted">
-			{count.current === null ? "Opening the script…" : "Saving the script…"}
-		</p>
+		<Busy
+			label={
+				count.current === null ? "Opening the script" : "Saving the script"
+			}
+		>
+			<Skeleton className="h-2 w-full" />
+		</Busy>
 	);
 }
 
@@ -378,7 +390,7 @@ export function useCharacterFrameActions({
 			setDeleting([]);
 			void refresh();
 		} catch (error) {
-			toast(errorMessage(error));
+			toast(errorMessage(error), "error");
 		} finally {
 			setDeletePending(false);
 		}
@@ -391,6 +403,7 @@ export function useCharacterFrameActions({
 				count === 1
 					? "Updated 1 cue in the script."
 					: `Updated ${count} cues in the script.`,
+				"success",
 			);
 		},
 		[toast],
@@ -419,7 +432,7 @@ export function useCharacterFrameActions({
 				onSubmit={rename}
 				onClose={() => setRenaming(null)}
 			/>
-			<Modal
+			<Dialog
 				open={renaming?.step === "script"}
 				onOpenChange={(open) => {
 					if (!open) setRenaming(null);
@@ -455,8 +468,8 @@ export function useCharacterFrameActions({
 						</Button>
 					</div>
 				)}
-			</Modal>
-			<Modal
+			</Dialog>
+			<Dialog
 				open={deleting.length > 0}
 				onOpenChange={(open) => {
 					if (!open) setDeleting([]);
@@ -474,7 +487,7 @@ export function useCharacterFrameActions({
 						Delete character
 					</Button>
 				</div>
-			</Modal>
+			</Dialog>
 		</>
 	);
 

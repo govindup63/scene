@@ -1,8 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
-import { MarginList } from "../src/features/characters/margin";
+import { ScriptRename } from "../src/features/characters/frame";
+import { MarginList, MarginPanel } from "../src/features/characters/margin";
 import { marginEntries } from "../src/features/characters/summary";
 import { createBoardStore } from "../src/features/desk/store";
 
@@ -136,5 +137,86 @@ describe("MarginList", () => {
 			</MemoryRouter>,
 		);
 		expect(screen.getByText(/Nobody speaks in this scene/)).toBeInTheDocument();
+	});
+});
+
+describe("MarginPanel", () => {
+	it("sits beside the page with no close button when docked", () => {
+		render(
+			<MarginPanel drawer={false} onClose={() => {}}>
+				<p>Inside</p>
+			</MarginPanel>,
+		);
+		const panel = screen.getByRole("complementary", { name: "Margin" });
+		expect(panel).toHaveAttribute("data-drawer", "false");
+		expect(
+			within(panel).queryByRole("button", { name: "Close margin" }),
+		).toBeNull();
+	});
+
+	it("lies over the canvas as a drawer that a button or Escape dismisses", () => {
+		const onClose = vi.fn();
+		render(
+			<MarginPanel drawer onClose={onClose}>
+				<p>Inside</p>
+			</MarginPanel>,
+		);
+		const panel = screen.getByRole("complementary", { name: "Margin" });
+		expect(panel).toHaveAttribute("data-drawer", "true");
+		fireEvent.click(
+			within(panel).getByRole("button", { name: "Close margin" }),
+		);
+		expect(onClose).toHaveBeenCalledTimes(1);
+		fireEvent.keyDown(document, { key: "Escape" });
+		expect(onClose).toHaveBeenCalledTimes(2);
+	});
+
+	it("slides in from the side as a panel does, docked or as a drawer", () => {
+		const { rerender } = render(
+			<MarginPanel drawer onClose={() => {}}>
+				<p>Inside</p>
+			</MarginPanel>,
+		);
+		const panel = screen.getByRole("complementary", { name: "Margin" });
+		expect(panel).toHaveClass("animate-panel-in");
+		expect(panel).not.toHaveClass("animate-fade-in");
+		rerender(
+			<MarginPanel drawer={false} onClose={() => {}}>
+				<p>Inside</p>
+			</MarginPanel>,
+		);
+		expect(panel).toHaveClass("animate-panel-in");
+	});
+});
+
+describe("loading states", () => {
+	it("shows still note shapes for a character whose board is still being read", () => {
+		const [entry] = marginEntries(["ARJUN"], characters, new Map());
+		render(
+			<MemoryRouter>
+				<MarginList
+					projectId="p1"
+					entries={entry ? [entry] : []}
+					canEdit
+					creating={null}
+					onCreate={() => {}}
+				/>
+			</MemoryRouter>,
+		);
+		const arjun = screen.getByRole("region", { name: "ARJUN" });
+		const loading = within(arjun).getByRole("status", {
+			name: "Loading notes",
+		});
+		expect(loading.querySelectorAll("[aria-hidden='true']").length).toBe(2);
+		expect(screen.queryByText(/Loading…/)).not.toBeInTheDocument();
+	});
+
+	it("shows a still line, not text, while a rename opens the script", () => {
+		render(
+			<ScriptRename projectId="p1" from="ARJUN" to="ARUN" onDone={() => {}} />,
+		);
+		const opening = screen.getByRole("status", { name: "Opening the script" });
+		expect(opening.querySelector("[aria-hidden='true']")).not.toBeNull();
+		expect(screen.queryByText(/…/)).not.toBeInTheDocument();
 	});
 });

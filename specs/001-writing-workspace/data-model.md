@@ -137,7 +137,7 @@ Scenes are derived: a scene runs from one `sceneHeading` to the next.
 | Key | Type | Used by |
 |---|---|---|
 | id | string | all |
-| type | `text`, `image`, `audio`, `drawing`, `link`, `attachment`, `character` | all |
+| type | `text`, `image`, `audio`, `drawing`, `link`, `attachment`, `character`, `arrow` | all |
 | x, y, w, h | number | all (board coordinates) |
 | order | number | all (position in document view; fractional values allowed for reordering) |
 | characterId | string or null | all except `character` frames: the character the item belongs to |
@@ -145,8 +145,12 @@ Scenes are derived: a scene runs from one `sceneHeading` to the next.
 | fileId, fileName, mime | string | `image`, `audio`, `attachment` |
 | url, title | string | `link` |
 | points | array of `[x, y, pressure]` relative to the item origin | `drawing` |
-| color | string | `drawing` |
+| color | string | `drawing`, `arrow`: a revision colour name, one of `Ink`, `Blue`, `Pink`, `Yellow`, `Green`, `Goldenrod`, `Salmon`, `Cherry`. Boards from before the revision colours hold hex values (`#1d1b18`, `#8c3b2b`, `#2f5f8a`, `#4d7a3a`, `#c08a1e`); clients show each as the nearest revision colour (Ink, Cherry, Blue, Green, Goldenrod) and anything else as Ink. |
+| tag | string | `text`: the note's tag colour, a revision colour name as for `color`. Absent until someone chooses one; a note without it is tagged Ink. |
+| peaks | array of numbers from 0 to 1 | `audio`: the waveform, computed in the browser the first time the file is decoded and saved so other people do not have to decode it. Absent until then. |
+| duration | number (seconds) | `audio`: saved with `peaks` |
 | characterRef | string | `character` frames: the character row id |
+| from, to | `{ itemId: string or null, x: number, y: number }` | `arrow`: each end. With `itemId` set the end is attached to that item and `x`, `y` are the last known board position, used if the item is gone. With `itemId` null the end is free at board position `x`, `y`. The arrowhead is at `to`. |
 
 An item belongs to a character when it is dropped or moved so that its centre lies inside that
 character's frame; the client then writes `characterId`. Moving it out clears it.

@@ -1,8 +1,25 @@
 import { memo, useEffect, useRef } from "react";
+import { revisionName, revisionValue } from "../colors";
 import { useDesk } from "../context";
+import type { TextDeskItem } from "../store";
 import { BoundTextarea } from "./BoundTextarea";
-import { frameClass, ItemResizer } from "./ItemResizer";
+import { cardSurface, frameClass, ItemResizer } from "./ItemResizer";
 import type { DeskNodeProps } from "./types";
+
+export const noteClass = `relative w-full px-3 pt-3.5 pb-2.5 ${cardSurface}`;
+
+// A note is an index card: a rule along its top edge in its tag colour.
+export function NoteTag({ item }: { item: TextDeskItem }) {
+	const name = revisionName(item.tag);
+	return (
+		<span
+			aria-hidden
+			data-tag={name}
+			className="absolute inset-x-0 top-0 h-0.75"
+			style={{ backgroundColor: revisionValue(name) }}
+		/>
+	);
+}
 
 // An unselected note passes pointer events to the node so it can be selected and dragged; once
 // selected, clicking into it edits the text and the padding frame stays a drag handle.
@@ -27,16 +44,17 @@ export const TextNode = memo(function TextNode({
 		<>
 			<ItemResizer id={id} selected={selected} minWidth={80} />
 			<div
-				className={`w-full rounded-md border bg-sheet px-3 py-2 shadow-sm ${frameClass(selected)}`}
+				className={`${noteClass} ${frameClass(selected)}`}
 				style={{ minHeight: item.h }}
 			>
+				<NoteTag item={item} />
 				<BoundTextarea
 					ref={textarea}
 					text={item.text}
 					label="Note"
 					placeholder={canEdit ? "Type here" : undefined}
 					readOnly={!canEdit}
-					className={`text-base leading-relaxed ${editing ? "nodrag nopan cursor-text" : "pointer-events-none"}`}
+					className={`text-body ${editing ? "nodrag nopan cursor-text" : "pointer-events-none"}`}
 					onChange={(value) => store.setText(id, value)}
 					onBlur={() => {
 						if (canEdit && item.text.toString().trim() === "")

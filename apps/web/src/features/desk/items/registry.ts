@@ -1,5 +1,6 @@
 import type { NodeTypes } from "@xyflow/react";
 import { CharacterFrameNode } from "../../characters/frame";
+import { ArrowNode } from "./ArrowNode";
 import { AttachmentNode } from "./AttachmentNode";
 import { AudioNode } from "./AudioNode";
 import { DrawingNode } from "./DrawingNode";
@@ -17,4 +18,5 @@ export const deskNodeTypes: NodeTypes = {
 	attachment: AttachmentNode,
 	drawing: DrawingNode,
 	character: CharacterFrameNode,
+	arrow: ArrowNode,
 };

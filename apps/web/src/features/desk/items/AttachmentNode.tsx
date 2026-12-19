@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import { api } from "../../../lib/api";
-import { cardClass, frameClass, ItemResizer } from "./ItemResizer";
+import { cardBody, cardClass, frameClass, ItemResizer } from "./ItemResizer";
 import type { DeskNodeProps } from "./types";
 
 export function formatBytes(bytes: number): string {
@@ -44,20 +44,20 @@ export function AttachmentLink({
 		<div className="flex min-w-0 items-center gap-3">
 			<span
 				aria-hidden="true"
-				className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-rule text-xs text-muted"
+				className="flex size-9 shrink-0 items-center justify-center rounded-control bg-ink/6 text-small font-semibold text-ink-2"
 			>
 				{fileName.split(".").pop()?.slice(0, 4).toUpperCase() || "FILE"}
 			</span>
 			<div className="min-w-0 flex-1">
-				<p className="truncate text-sm font-medium" title={fileName}>
+				<p className="truncate text-label text-ink" title={fileName}>
 					{fileName}
 				</p>
-				<p className="text-xs text-muted">
+				<p className="text-small text-ink-2 tabular-nums">
 					{size === null ? "File" : formatBytes(size)} ·{" "}
 					<a
 						href={api.files.url(fileId)}
 						download={fileName}
-						className="nodrag nopan text-accent underline underline-offset-2"
+						className="nodrag nopan text-ink underline underline-offset-2"
 					>
 						Download
 					</a>
@@ -78,7 +78,7 @@ export const AttachmentNode = memo(function AttachmentNode({
 		<>
 			<ItemResizer id={id} selected={selected} minWidth={180} minHeight={56} />
 			<div
-				className={`${cardClass} ${frameClass(selected)} flex items-center px-3`}
+				className={`${cardClass} ${frameClass(selected)} ${cardBody} flex items-center`}
 			>
 				<AttachmentLink fileId={item.fileId} fileName={item.fileName} />
 			</div>

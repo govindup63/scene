@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { mockFetch } from "./helpers";
+import { hang, mockFetch } from "./helpers";
 import { renderAt } from "./render";
 
 const admin = {
@@ -131,6 +131,55 @@ describe("admin area", () => {
 		});
 		expect(within(dialog).getByLabelText("Reset link")).toHaveValue(
 			`${window.location.origin}/reset/abc`,
+		);
+	});
+
+	it("lists accounts in a table with role, status, and when they were created", async () => {
+		mockFetch(admin);
+		renderAt("/admin");
+		const table = await screen.findByRole("table", { name: "Accounts" });
+		await within(table).findByText("ben@example.com");
+		expect(
+			within(table)
+				.getAllByRole("columnheader")
+				.map((cell) => cell.textContent),
+		).toEqual(["Name", "Email", "Role", "Status", "Created", "Actions"]);
+		const chitra = within(table).getByRole("row", { name: /Chitra/ });
+		expect(chitra).toHaveTextContent("Member");
+		expect(chitra).toHaveTextContent("Disabled");
+		expect(within(table).getByRole("row", { name: /Asha/ })).toHaveTextContent(
+			"Admin",
+		);
+	});
+
+	it("shows still rows while accounts load, not loading text", async () => {
+		mockFetch(admin);
+		hang("/api/admin/users");
+		renderAt("/admin");
+		expect(
+			await screen.findByRole("status", { name: "Loading accounts" }),
+		).toBeInTheDocument();
+		expect(screen.queryByText(/Loading…/)).not.toBeInTheDocument();
+	});
+
+	it("confirms a copied link", async () => {
+		mockFetch({
+			...admin,
+			"POST /api/admin/users/u2/reset-link": {
+				body: { url: "/reset/abc", expiresAt: "2026-12-19T00:00:00Z" },
+			},
+		});
+		renderAt("/admin");
+		const user = userEvent.setup();
+		await user.click(
+			await screen.findByRole("button", { name: "Reset link for Ben" }),
+		);
+		const dialog = await screen.findByRole("dialog", {
+			name: /Reset link for Ben/,
+		});
+		await user.click(within(dialog).getByRole("button", { name: "Copy link" }));
+		expect(await screen.findAllByText("Reset link copied.")).not.toHaveLength(
+			0,
 		);
 	});
 });

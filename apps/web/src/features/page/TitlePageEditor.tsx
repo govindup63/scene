@@ -1,7 +1,8 @@
 import type { TitlePage } from "@scene/script";
 import { useEffect, useId, useState } from "react";
 import type * as Y from "yjs";
-import { inputClass, Modal } from "../../components/ui";
+import { Dialog } from "../../components/Dialog";
+import { Field } from "../../components/Field";
 
 const FIELDS: { key: keyof TitlePage; label: string; multiline?: boolean }[] = [
 	{ key: "title", label: "Title" },
@@ -56,7 +57,7 @@ function useTitlePage(doc: Y.Doc): TitlePage {
 	return page;
 }
 
-function Field({
+function TitleField({
 	label,
 	value,
 	multiline,
@@ -70,29 +71,29 @@ function Field({
 	onChange: (value: string) => void;
 }) {
 	const id = useId();
+	if (!multiline) {
+		return (
+			<Field
+				label={label}
+				value={value}
+				readOnly={readOnly}
+				onChange={(event) => onChange(event.target.value)}
+			/>
+		);
+	}
 	return (
 		<div className="flex flex-col gap-1.5">
-			<label htmlFor={id} className="text-sm font-medium text-ink-soft">
+			<label htmlFor={id} className="text-label text-ink">
 				{label}
 			</label>
-			{multiline ? (
-				<textarea
-					id={id}
-					rows={3}
-					value={value}
-					readOnly={readOnly}
-					onChange={(event) => onChange(event.target.value)}
-					className={inputClass}
-				/>
-			) : (
-				<input
-					id={id}
-					value={value}
-					readOnly={readOnly}
-					onChange={(event) => onChange(event.target.value)}
-					className={inputClass}
-				/>
-			)}
+			<textarea
+				id={id}
+				rows={3}
+				value={value}
+				readOnly={readOnly}
+				onChange={(event) => onChange(event.target.value)}
+				className="field-control"
+			/>
 		</div>
 	);
 }
@@ -110,7 +111,7 @@ export function TitlePageEditor({
 }) {
 	const page = useTitlePage(doc);
 	return (
-		<Modal
+		<Dialog
 			open={open}
 			onOpenChange={onOpenChange}
 			title="Title page"
@@ -122,7 +123,7 @@ export function TitlePageEditor({
 		>
 			<div className="flex flex-col gap-4">
 				{FIELDS.map(({ key, label, multiline }) => (
-					<Field
+					<TitleField
 						key={key}
 						label={label}
 						value={page[key] ?? ""}
@@ -132,6 +133,6 @@ export function TitlePageEditor({
 					/>
 				))}
 			</div>
-		</Modal>
+		</Dialog>
 	);
 }

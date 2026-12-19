@@ -230,6 +230,19 @@ describe("board store", () => {
 		expect(store.get(id)).toMatchObject({ title: "Reference house" });
 	});
 
+	it("stores a note's tag colour as a revision colour name, and none until one is chosen", () => {
+		const { doc, store } = setup();
+		const id = addText(store, 0, 0, "Wants");
+		expect(store.get(id)).not.toHaveProperty("tag");
+		store.update(id, { tag: "Pink" });
+		expect(doc.getMap<Y.Map<unknown>>("items").get(id)?.get("tag")).toBe(
+			"Pink",
+		);
+		expect(store.get(id)).toMatchObject({ tag: "Pink" });
+		store.undoManager.undo();
+		expect(store.get(id)).not.toHaveProperty("tag");
+	});
+
 	it("keeps both people's typing when two edit one note at once", () => {
 		const docA = new Y.Doc();
 		const docB = new Y.Doc();

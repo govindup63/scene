@@ -2,16 +2,9 @@ import type { DrawingPoint } from "@scene/shared";
 import { useReactFlow } from "@xyflow/react";
 import { getStroke } from "perfect-freehand";
 import { type PointerEvent, useRef, useState } from "react";
+import { colorValue } from "./colors";
 
 export const STROKE_SIZE = 6;
-
-export const DRAW_COLORS = [
-	{ name: "Ink", value: "#1d1b18" },
-	{ name: "Rust", value: "#8c3b2b" },
-	{ name: "Blue", value: "#2f5f8a" },
-	{ name: "Green", value: "#4d7a3a" },
-	{ name: "Ochre", value: "#c08a1e" },
-] as const;
 
 const MOUSE_PRESSURE = 0.5;
 
@@ -43,6 +36,7 @@ export function strokePath(points: DrawingPoint[], size = STROKE_SIZE): string {
 }
 
 // Turns a stroke in board coordinates into a drawing item whose points are relative to its origin.
+// `color` is a revision colour name.
 export function strokeToItem(points: DrawingPoint[], color: string) {
 	if (points.length === 0) return null;
 	const xs = points.map(([x]) => x);
@@ -137,7 +131,7 @@ export function DrawingLayer({
 		<div
 			ref={layer}
 			data-testid="drawing-layer"
-			className="absolute inset-0 z-[4] cursor-crosshair touch-none"
+			className="absolute inset-0 z-sticky cursor-crosshair touch-none"
 			onPointerDown={onPointerDown}
 			onPointerMove={onPointerMove}
 			onPointerUp={finish}
@@ -148,7 +142,7 @@ export function DrawingLayer({
 					<title>Stroke in progress</title>
 					<path
 						d={strokePath(screenPoints, STROKE_SIZE * getZoom())}
-						fill={color}
+						style={{ fill: colorValue(color) }}
 					/>
 				</svg>
 			) : null}

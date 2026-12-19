@@ -125,6 +125,43 @@ describe("ingesting files", () => {
 		expect(d.onError).not.toHaveBeenCalled();
 	});
 
+	it("lays several dropped files out in a grid from the drop point, none on top of another", async () => {
+		const d = deps(async (f) => uploaded(f));
+		const files = [
+			new File(["a"], "a.png", { type: "image/png" }),
+			new File(["b"], "b.mp3", { type: "audio/mpeg" }),
+			new File(["c"], "c.zip", { type: "application/zip" }),
+			new File(["d"], "d.png", { type: "image/png" }),
+			new File(["e"], "e.pdf", { type: "application/pdf" }),
+		];
+		await ingestFiles(files, { x: 100, y: 200 }, d);
+		const items = d.store.getItems();
+		expect(items).toHaveLength(5);
+		const rects = items.map((item) => ({
+			name: "fileName" in item ? item.fileName : "",
+			x: item.x,
+			y: item.y,
+			w: item.w,
+			h: item.h,
+		}));
+		// The first file lands where they were dropped.
+		expect(rects[0]).toMatchObject({ name: "a.png", x: 100, y: 200 });
+		for (const [i, a] of rects.entries())
+			for (const b of rects.slice(i + 1)) {
+				const apart =
+					a.x + a.w <= b.x ||
+					b.x + b.w <= a.x ||
+					a.y + a.h <= b.y ||
+					b.y + b.h <= a.y;
+				expect(apart, `${a.name} overlaps ${b.name}`).toBe(true);
+			}
+		// Five files make a grid of three columns: two rows, the second starting at the drop
+		// point's left edge.
+		const rows = [...new Set(rects.map((r) => r.y))];
+		expect(rows).toHaveLength(2);
+		expect(rects.filter((r) => r.x === 100)).toHaveLength(2);
+	});
+
 	it("uses the mime type the server detected, not the browser's guess", async () => {
 		const d = deps(async (f) => uploaded(f, "audio/wav"));
 		await ingestFiles(

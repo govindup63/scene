@@ -91,9 +91,10 @@ test("a new writer signs up, creates a film, and writes a scene by keyboard that
 
 	await expect(saveStatus(page)).toHaveText("Saved");
 	const scenes = page.getByRole("complementary", { name: "Scenes" });
-	await expect(scenes.getByRole("button")).toHaveText([
+	await expect(scenes.getByRole("button")).toHaveCount(1);
+	await expect(scenes.getByRole("button")).toHaveAccessibleName(
 		/int\. kitchen - night/i,
-	]);
+	);
 	await expect(page.getByText("About 1 page")).toBeVisible();
 
 	const before = await scriptLines(page);

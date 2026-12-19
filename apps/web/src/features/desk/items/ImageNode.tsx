@@ -2,7 +2,7 @@ import { memo, useRef, useState } from "react";
 import { api } from "../../../lib/api";
 import { useDesk } from "../context";
 import { ImageViewer } from "./ImageViewer";
-import { frameClass, ItemResizer } from "./ItemResizer";
+import { cardClass, frameClass, ItemResizer } from "./ItemResizer";
 import type { DeskNodeProps } from "./types";
 
 // The first click selects the image so it can be moved; a click on an image that was already
@@ -21,9 +21,7 @@ export const ImageNode = memo(function ImageNode({
 	return (
 		<>
 			<ItemResizer id={id} selected={selected} keepAspectRatio minWidth={60} />
-			<div
-				className={`h-full w-full overflow-hidden rounded-md border bg-sheet shadow-sm ${frameClass(selected)}`}
-			>
+			<div className={`${cardClass} ${frameClass(selected)}`}>
 				<button
 					type="button"
 					aria-label={`View ${item.fileName} full size`}

@@ -1,5 +1,11 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { attachmentFile, dropFiles, pngFile, wavFile } from "./files";
+import {
+	attachmentFile,
+	dropFiles,
+	pngFile,
+	type TestFile,
+	wavFile,
+} from "./files";
 import { boards, createProject, send, signInAdmin, signUp } from "./helpers";
 
 function board(page: Page) {
@@ -136,12 +142,12 @@ test("a writer types, drops, draws, pastes, rearranges, edits in document view, 
 	).toBeGreaterThan(40);
 
 	// Document view lists the same items; editing the note there changes the board.
-	await page.getByRole("button", { name: "Document" }).click();
+	await page.getByRole("radio", { name: "Document" }).click();
 	const list = page.getByRole("list", { name: "Board items" });
 	await expect(list.getByRole("listitem")).toHaveCount(6);
 	const docNote = list.getByLabel("Note");
 	await docNote.fill("He always closes the door.");
-	await page.getByRole("button", { name: "Free" }).click();
+	await page.getByRole("radio", { name: "Free" }).click();
 	await expect(page.getByLabel("Note")).toHaveValue(
 		"He always closes the door.",
 	);
@@ -301,4 +307,226 @@ test("an upload over the limit or onto a full disk says why and leaves nothing o
 		),
 	).toBeVisible();
 	await expect(page.locator(".react-flow__node")).toHaveCount(0);
+});
+
+test("the board shows no library attribution badge", async ({ browser }) => {
+	const writer = await signUp(browser, "Badge");
+	const projectId = await createProject(writer, "Clean board");
+	const [desk] = await boards(writer, projectId);
+	if (!desk) throw new Error("no board");
+	await openDesk(writer.page, projectId, desk.id);
+
+	await expect(writer.page.locator(".react-flow__attribution")).toHaveCount(0);
+});
+
+// User Story 5, scenarios 10 and 11.
+test("arrows join two notes and follow them, sit freely on the board, and outlive a deleted note", async ({
+	browser,
+}) => {
+	const writer = await signUp(browser, "Arrows");
+	const projectId = await createProject(writer, "Joined up");
+	const [desk] = await boards(writer, projectId);
+	if (!desk) throw new Error("no board");
+	const { page } = writer;
+	await openDesk(page, projectId, desk.id);
+	const surface = board(page);
+	const surfaceBox = await surface.boundingBox();
+	if (!surfaceBox) throw new Error("not on screen");
+
+	for (const [x, text] of [
+		[200, "She hears the car."],
+		[700, "She hides the letter."],
+	] as const) {
+		await surface.dblclick({ position: { x, y: 200 } });
+		await page.keyboard.type(text);
+		await surface.click({ position: { x: 1000, y: 300 } });
+	}
+	const notes = page.locator(".react-flow__node-text");
+	await expect(notes).toHaveCount(2);
+	const arrows = page.locator(".react-flow__node-arrow");
+	// The visible line is the last path in each arrow.
+	const line = (index: number) =>
+		arrows.nth(index).locator("path").last().boundingBox();
+
+	// Drag from one note to the other with the arrow tool.
+	const first = await centre(notes.nth(0));
+	const second = await centre(notes.nth(1));
+	await page.keyboard.press("a");
+	await page.mouse.move(first.x, first.y);
+	await page.mouse.down();
+	await page.mouse.move(second.x, second.y, { steps: 8 });
+	await expect(page.getByTestId("arrow-target")).toHaveCount(2);
+	await page.mouse.up();
+	await expect(arrows).toHaveCount(1);
+	const joined = await line(0);
+	const secondBox = await notes.nth(1).boundingBox();
+	const firstBox = await notes.nth(0).boundingBox();
+	if (!joined || !secondBox || !firstBox) throw new Error("not on screen");
+	// Border to border, not centre to centre.
+	expect(joined.x).toBeGreaterThan(firstBox.x + firstBox.width - 2);
+	expect(joined.x + joined.width).toBeLessThan(secondBox.x + 2);
+
+	// Move the second note down; the arrow's end goes with it.
+	await surface.click({ position: { x: 1000, y: 300 } });
+	await page.mouse.move(second.x, second.y);
+	await page.mouse.down();
+	await page.mouse.move(second.x, second.y + 160, { steps: 8 });
+	await page.mouse.up();
+	await expect
+		.poll(async () => (await line(0))?.height ?? 0)
+		.toBeGreaterThan(joined.height + 60);
+
+	// A free arrow on empty board, and a click with the tool that draws nothing.
+	await page.keyboard.press("a");
+	await page.mouse.click(surfaceBox.x + 300, surfaceBox.y + 450);
+	await expect(arrows).toHaveCount(1);
+	await page.keyboard.press("a");
+	await page.mouse.move(surfaceBox.x + 200, surfaceBox.y + 440);
+	await page.mouse.down();
+	await page.mouse.move(surfaceBox.x + 450, surfaceBox.y + 420, {
+		steps: 6,
+	});
+	await page.mouse.up();
+	await expect(arrows).toHaveCount(2);
+	await expect(boardStatus(page)).toHaveText("Saved");
+
+	await page.reload();
+	await expect(board(page)).toBeVisible();
+	await expect(arrows).toHaveCount(2);
+	await expect(notes).toHaveCount(2);
+
+	// Delete the moved note: the arrow stays, its end where it was.
+	const before = await line(0);
+	await notes.nth(1).click();
+	await page.keyboard.press("Delete");
+	await expect(notes).toHaveCount(1);
+	await expect(arrows).toHaveCount(2);
+	const after = await line(0);
+	if (!before || !after) throw new Error("not on screen");
+	expect(Math.abs(after.height - before.height)).toBeLessThan(3);
+	expect(Math.abs(after.width - before.width)).toBeLessThan(3);
+	await expect(boardStatus(page)).toHaveText("Saved");
+	await page.reload();
+	await expect(arrows).toHaveCount(2);
+});
+
+// Tone bursts that get louder and softer, as 8 kHz, 16-bit mono WAV.
+function burstsFile(name: string, seconds: number): TestFile {
+	const rate = 8000;
+	const data = Buffer.alloc(rate * seconds * 2);
+	for (let i = 0; i < rate * seconds; i++) {
+		const t = i / rate;
+		const loudness = t % 1 < 0.6 ? 0.2 + 0.7 * Math.abs(Math.sin(t / 3)) : 0;
+		data.writeInt16LE(
+			Math.round(Math.sin(2 * Math.PI * 330 * t) * loudness * 32767),
+			i * 2,
+		);
+	}
+	const header = Buffer.alloc(44);
+	header.write("RIFF", 0, "ascii");
+	header.writeUInt32LE(36 + data.length, 4);
+	header.write("WAVE", 8, "ascii");
+	header.write("fmt ", 12, "ascii");
+	header.writeUInt32LE(16, 16);
+	header.writeUInt16LE(1, 20);
+	header.writeUInt16LE(1, 22);
+	header.writeUInt32LE(rate, 24);
+	header.writeUInt32LE(rate * 2, 28);
+	header.writeUInt16LE(2, 32);
+	header.writeUInt16LE(16, 34);
+	header.write("data", 36, "ascii");
+	header.writeUInt32LE(data.length, 40);
+	return { name, mimeType: "audio/wav", buffer: Buffer.concat([header, data]) };
+}
+
+// FR-048.
+test("an audio card shows a ring waveform to click, scrub, and step through, plays, and keeps its waveform", async ({
+	browser,
+}) => {
+	const writer = await signUp(browser, "Waveform");
+	const projectId = await createProject(writer, "Sound");
+	const [desk] = await boards(writer, projectId);
+	if (!desk) throw new Error("no board");
+	const { page } = writer;
+	await openDesk(page, projectId, desk.id);
+
+	await dropFiles(page, board(page), [burstsFile("bursts.wav", 20)], {
+		x: 300,
+		y: 200,
+	});
+	const slider = page.getByRole("slider", { name: "Position in bursts.wav" });
+	await expect(slider).toHaveAttribute("data-waveform", "ready");
+	const audio = page.locator("audio");
+	await expect
+		.poll(() => audio.evaluate((el: HTMLAudioElement) => el.duration))
+		.toBeCloseTo(20, 1);
+	const value = async () => Number(await slider.getAttribute("aria-valuenow"));
+	const currentTime = () =>
+		audio.evaluate((el: HTMLAudioElement) => el.currentTime);
+
+	// The ring runs clockwise from twelve o'clock. Click at six: playback jumps to half way.
+	const box = await slider.boundingBox();
+	if (!box) throw new Error("not on screen");
+	const onRing = (fraction: number) => ({
+		x:
+			box.x +
+			box.width / 2 +
+			box.width * 0.4 * Math.sin(fraction * 2 * Math.PI),
+		y:
+			box.y +
+			box.height / 2 -
+			box.height * 0.4 * Math.cos(fraction * 2 * Math.PI),
+	});
+	const card = page.locator(".react-flow__node-audio");
+	const cardBefore = await card.boundingBox();
+	const half = onRing(0.5);
+	await page.mouse.click(half.x, half.y);
+	await expect.poll(value).toBeCloseTo(10, 0);
+	expect(await currentTime()).toBeCloseTo(10, 0);
+	await expect(slider).toHaveAttribute("aria-valuetext", "0:10 of 0:20");
+
+	// Drag around it: the time follows the pointer, and the card stays where it is.
+	const start = onRing(0.2);
+	await page.mouse.move(start.x, start.y);
+	await page.mouse.down();
+	for (let step = 1; step <= 10; step++) {
+		const at = onRing(0.2 + step * 0.05);
+		await page.mouse.move(at.x, at.y);
+	}
+	await expect.poll(value).toBeCloseTo(14, 0);
+	await page.mouse.up();
+	expect(await currentTime()).toBeCloseTo(14, 0);
+	expect(await card.boundingBox()).toEqual(cardBefore);
+
+	// The keyboard steps 5 seconds, and Home goes back to the start.
+	await expect(slider).toBeFocused();
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(value).toBeCloseTo(19, 0);
+	await page.keyboard.press("Home");
+	await expect.poll(value).toBe(0);
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(currentTime).toBeCloseTo(5, 0);
+
+	await page.getByRole("button", { name: "Play bursts.wav" }).click();
+	await expect
+		.poll(() => audio.evaluate((el: HTMLAudioElement) => !el.paused))
+		.toBe(true);
+	await expect.poll(currentTime).toBeGreaterThan(5.2);
+	await page.getByRole("button", { name: "Pause bursts.wav" }).click();
+	await expect(boardStatus(page)).toHaveText("Saved");
+
+	// The saved waveform shows at once on the next visit: nothing is fetched to decode it.
+	const decodeFetches: string[] = [];
+	page.on("request", (request) => {
+		if (
+			request.resourceType() === "fetch" &&
+			request.url().includes("/api/files/")
+		)
+			decodeFetches.push(request.url());
+	});
+	await page.reload();
+	await expect(slider).toHaveAttribute("data-waveform", "ready");
+	await expect(slider).toHaveAttribute("aria-busy", "false");
+	await page.waitForTimeout(500);
+	expect(decodeFetches).toEqual([]);
 });

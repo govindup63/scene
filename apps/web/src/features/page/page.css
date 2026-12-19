@@ -1,24 +1,72 @@
+/* The Page screen fills the window below the bar; in focus mode the bar is gone and it fills
+   the window. The bar belongs to the shared frame, so focus mode hides it from here, through
+   the data-page-focus attribute PageEditor puts on the root element. */
+.page-screen {
+	height: calc(100dvh - 48px);
+}
+
+:root[data-page-focus] .page-screen {
+	height: 100dvh;
+}
+
+:root[data-page-focus] header:has(nav[aria-label="Breadcrumb"]) {
+	display: none;
+}
+
+/* Everything on the sheet is sized in em from this one font size: one script line, 12 pt at
+   100%. Zooming changes it, so text is laid out again at the new size and never blurred. */
+.script-sheet {
+	--sheet-gap: 2em;
+	font-size: calc(12pt * var(--zoom, 1));
+}
+
+/* "White page in dark theme": the sheet alone takes the light half of every colour. The built
+   CSS turns light-dark() into variables that a token resolves once, on the root element, so
+   the tokens the sheet uses are given again here (the pairs from DESIGN.md) to resolve on it. */
+.script-sheet[data-white-page] {
+	color-scheme: light;
+	--color-page: light-dark(#ffffff, #1e1e21);
+	--color-ink: light-dark(#17171a, #e8e8e4);
+	--color-muted: light-dark(#68686f, #8a8a90);
+	--color-mark: light-dark(#ffe566, #5c4b0a);
+	--color-on-mark: light-dark(#17171a, #fbe9a3);
+	/* Collaborators' carets, in the colours they have on light paper. */
+	--color-on-ink: light-dark(#ffffff, #17171a);
+	--color-rev-blue: light-dark(#3f6fd8, #7ea2f0);
+	--color-rev-pink: light-dark(#d8518b, #ee8db5);
+	--color-rev-yellow: light-dark(#9e7e00, #e6c84a);
+	--color-rev-green: light-dark(#2c8551, #6cc48d);
+	--color-rev-goldenrod: light-dark(#b47413, #e0a548);
+	--color-rev-salmon: light-dark(#dc5734, #f29a80);
+	--color-rev-cherry: light-dark(#b8322f, #e8706c);
+}
+
+/* A Letter sheet: 8.5 by 11 in, with margins of 1 in at the top, 1.5 in at the left, and 1 in
+   at the right. 55 lines fill a page, so the foot is 5/6 in. The last sheet is padded out to
+   full length by --last-fill, set by the page decorations. */
 .script-page {
 	box-sizing: border-box;
-	width: 8.5in;
-	min-height: 11in;
-	padding: 1in 1in 1in 1.5in;
-	background: #ffffff;
-	color: #1a1a1a;
-	font-family: var(--font-mono);
-	font-size: 12pt;
-	line-height: 12pt;
+	width: 51em;
+	min-height: 66em;
+	padding: 6em 6em calc((5 + var(--last-fill, 0)) * 1em) 9em;
+	border-radius: var(--radius-page);
+	background: var(--color-page);
+	color: var(--color-ink);
+	font-family: var(--font-script);
+	font-size: 1em;
+	line-height: 1em;
 	white-space: pre-wrap;
 	overflow-wrap: break-word;
-	caret-color: #1a1a1a;
+	caret-color: var(--color-ink);
 	box-shadow:
-		0 1px 2px rgb(0 0 0 / 0.08),
-		0 4px 16px rgb(0 0 0 / 0.06);
+		var(--shadow-page),
+		0 0 0 1px light-dark(transparent, var(--color-rule));
 	outline: none;
 }
 
 .script-page ::selection {
-	background-color: #f1e3dc;
+	background-color: var(--color-mark);
+	color: var(--color-on-mark);
 }
 
 .script-page p {
@@ -31,6 +79,61 @@
 
 .script-page p[data-element="parenthetical"]::after {
 	content: ")";
+}
+
+/* The foot of one sheet, the canvas between sheets, and the head of the next, with the new
+   page's number at the top right as a printed script has it. */
+.script-page .page-break {
+	position: relative;
+	height: calc((var(--fill, 0) + 5 + 6) * 1em + var(--sheet-gap));
+	margin: 0 -6em 0 -9em;
+	cursor: text;
+	user-select: none;
+}
+
+.script-page .page-break::before {
+	content: "";
+	position: absolute;
+	top: calc((var(--fill, 0) + 5) * 1em);
+	right: -2px;
+	left: -2px;
+	height: var(--sheet-gap);
+	background: var(--color-canvas);
+	box-shadow:
+		inset 0 3px 3px -2px rgb(0 0 0 / 0.08),
+		inset 0 -3px 3px -2px rgb(0 0 0 / 0.08);
+}
+
+.script-sheet[data-white-page] .page-break::before {
+	color-scheme: dark;
+}
+
+.script-page .page-break-number {
+	position: absolute;
+	top: calc((var(--fill, 0) + 5 + 3) * 1em + var(--sheet-gap));
+	right: 6em;
+	line-height: 1em;
+	color: var(--color-ink);
+}
+
+/* The empty script's one line of help. It is drawn over the first line, not typed into it. */
+.script-page p.script-hint {
+	position: relative;
+}
+
+.script-page p.script-hint:not([data-element="parenthetical"])::before {
+	content: attr(data-hint);
+	position: absolute;
+	inset: 0 0 auto 0;
+	overflow: hidden;
+	color: var(--color-muted);
+	font-family: var(--font-sans);
+	font-size: 0.75em;
+	line-height: 1.333em;
+	text-transform: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	pointer-events: none;
 }
 
 .script-page .collaboration-carets__caret {
@@ -49,7 +152,7 @@
 	left: -1px;
 	padding: 0.1rem 0.35rem;
 	border-radius: 3px 3px 3px 0;
-	color: #ffffff;
+	color: var(--color-on-ink);
 	font-family: var(--font-sans);
 	font-size: 11px;
 	font-weight: 600;
@@ -59,9 +162,14 @@
 	user-select: none;
 }
 
+/* On the light theme's paler paper colours the name is set in ink (see carets.ts). */
+.script-page .collaboration-carets__label[data-text="ink"] {
+	color: light-dark(var(--color-ink), var(--color-on-ink));
+}
+
 .script-page p.cue-link {
 	text-decoration-line: underline;
 	text-decoration-style: dotted;
-	text-decoration-color: rgb(26 26 26 / 0.35);
+	text-decoration-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
 	text-underline-offset: 3px;
 }

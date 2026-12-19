@@ -1,4 +1,3 @@
-import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
 	elementsToPm,
 	type PmDoc,
@@ -9,13 +8,25 @@ import {
 	serializeFountain,
 } from "@scene/script";
 import type { Editor } from "@tiptap/core";
-import { useRef, useState } from "react";
+import { ChevronDown, Download } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type * as Y from "yjs";
+import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import {
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuSeparator,
+	MenuTrigger,
+} from "../../components/Menu";
 import { useToast } from "../../components/toast";
-import { Button, ErrorText, Modal } from "../../components/ui";
+import { ErrorText } from "../../components/ui";
 import { api } from "../../lib/api";
+import { useCollabDoc } from "../../lib/collab";
 import { useProject } from "../projects/ProjectContext";
 import { usePageState } from "./context";
+import { fragmentToPm, replaceFragment } from "./fragment";
 import { readTitlePage, replaceTitlePage } from "./TitlePageEditor";
 
 export function currentScript(editor: Editor, doc: Y.Doc): Script {
@@ -48,14 +59,39 @@ export function downloadFountain(script: Script, projectName: string) {
 	);
 }
 
-const itemClass =
-	"cursor-pointer rounded px-3 py-2 text-sm text-ink outline-none data-highlighted:bg-accent-soft data-disabled:cursor-default data-disabled:opacity-50";
+// Off the Page there is no editor, so the script is opened in the background, read straight from
+// the shared document once it has synced with the server, and written the same way on import.
+function BackgroundScript({
+	projectId,
+	onSynced,
+}: {
+	projectId: string;
+	onSynced: (doc: Y.Doc | null) => void;
+}) {
+	const collab = useCollabDoc(`script.${projectId}`, { presence: false });
+	const synced = collab.status === "saved" || collab.status === "saving";
+	useEffect(() => {
+		if (!synced) return;
+		onSynced(collab.doc);
+		return () => onSynced(null);
+	}, [synced, collab.doc, onSynced]);
+	return null;
+}
+
+function readScript(doc: Y.Doc): Script {
+	return {
+		titlePage: readTitlePage(doc),
+		elements: pmToElements(fragmentToPm(doc.getXmlFragment("content"))),
+	};
+}
 
 export function ExportMenu() {
 	const { project, can } = useProject();
 	const { editor, doc } = usePageState();
 	const toast = useToast();
 	const fileInput = useRef<HTMLInputElement>(null);
+	const [wantBackground, setWantBackground] = useState(false);
+	const [background, setBackground] = useState<Y.Doc | null>(null);
 	const [pending, setPending] = useState<{
 		name: string;
 		script: Script;
@@ -63,42 +99,65 @@ export function ExportMenu() {
 	const [importError, setImportError] = useState<unknown>(null);
 	const [exporting, setExporting] = useState(false);
 
-	if (!editor || !doc) return null;
-	const canImport = can("edit") && editor.isEditable;
+	const onPage = editor !== null && doc !== null;
+	const ready = onPage || background !== null;
+	const canImport = can("edit") && (onPage ? editor.isEditable : true);
+
+	function script(): Script | null {
+		if (editor && doc) return currentScript(editor, doc);
+		if (background) return readScript(background);
+		return null;
+	}
 
 	async function exportPdf() {
-		if (!editor || !doc) return;
+		const current = script();
+		if (!current) return;
 		setExporting(true);
 		try {
-			const bytes = await renderPdf(currentScript(editor, doc), project.format);
+			const bytes = await renderPdf(current, project.format);
 			download(
 				bytes as Uint8Array<ArrayBuffer>,
 				"application/pdf",
 				`${fileBase(project.name)}.pdf`,
 			);
 		} catch {
-			toast("Could not make the PDF. Try again.");
+			toast("Could not make the PDF. Try again.", "error");
 		} finally {
 			setExporting(false);
 		}
 	}
 
+	function exportFountain() {
+		const current = script();
+		if (current) downloadFountain(current, project.name);
+	}
+
 	async function chooseFile(file: File) {
 		setImportError(null);
 		try {
-			const script = parseFountain(await file.text());
-			setPending({ name: file.name, script });
+			const parsed = parseFountain(await file.text());
+			setPending({ name: file.name, script: parsed });
 		} catch {
-			toast(`Could not read ${file.name} as a Fountain file.`);
+			toast(`Could not read ${file.name} as a Fountain file.`, "error");
 		}
 	}
 
 	function replaceScript() {
-		if (!editor || !doc || !pending) return;
+		if (!pending) return;
 		try {
-			editor.commands.setContent(elementsToPm(pending.script.elements));
-			replaceTitlePage(doc, pending.script.titlePage);
-			toast(`Imported ${pending.name}.`);
+			if (editor && doc) {
+				editor.commands.setContent(elementsToPm(pending.script.elements));
+				replaceTitlePage(doc, pending.script.titlePage);
+			} else if (background) {
+				replaceFragment(
+					background.getXmlFragment("content"),
+					elementsToPm(pending.script.elements),
+				);
+				replaceTitlePage(background, pending.script.titlePage);
+			} else {
+				return;
+			}
+			toast(`Imported ${pending.name}.`, "success");
 			setPending(null);
 		} catch (error) {
 			setImportError(error);
@@ -107,50 +166,57 @@ export function ExportMenu() {
 
 	return (
 		<>
-			<Menu.Root>
-				<Menu.Trigger asChild>
-					<Button variant="quiet" disabled={exporting}>
-						{exporting ? "Exporting…" : "Export"}
-					</Button>
-				</Menu.Trigger>
-				<Menu.Portal>
-					<Menu.Content
-						align="end"
-						sideOffset={6}
-						className="z-20 min-w-56 rounded-md border border-rule bg-sheet p-1 shadow-md"
+			<Menu
+				onOpenChange={(open) => {
+					if (open && !onPage) setWantBackground(true);
+				}}
+			>
+				<MenuTrigger asChild>
+					<Button
+						variant="ghost"
+						size="sm"
+						disabled={exporting}
+						icon={<Download size={16} strokeWidth={1.5} />}
 					>
-						<Menu.Item className={itemClass} onSelect={exportPdf}>
-							Export PDF
-						</Menu.Item>
-						<Menu.Item
-							className={itemClass}
-							onSelect={() =>
-								downloadFountain(currentScript(editor, doc), project.name)
-							}
+						{exporting ? "Exporting…" : "Export"}
+						<ChevronDown
+							aria-hidden
+							size={14}
+							strokeWidth={1.5}
+							className="-mr-1 text-muted"
+						/>
+					</Button>
+				</MenuTrigger>
+				<MenuContent className="min-w-56">
+					<MenuItem disabled={!ready} onSelect={exportPdf}>
+						Export PDF
+					</MenuItem>
+					<MenuItem disabled={!ready} onSelect={exportFountain}>
+						Export Fountain
+					</MenuItem>
+					{canImport ? (
+						<MenuItem
+							disabled={!ready}
+							onSelect={() => fileInput.current?.click()}
 						>
-							Export Fountain
-						</Menu.Item>
-						{canImport ? (
-							<Menu.Item
-								className={itemClass}
-								onSelect={() => fileInput.current?.click()}
-							>
-								Import Fountain…
-							</Menu.Item>
-						) : null}
-						{can("download-archive") ? (
-							<>
-								<Menu.Separator className="my-1 h-px bg-rule" />
-								<Menu.Item asChild className={itemClass}>
-									<a href={api.projects.archiveUrl(project.id)} download>
-										Download project archive
-									</a>
-								</Menu.Item>
-							</>
-						) : null}
-					</Menu.Content>
-				</Menu.Portal>
-			</Menu.Root>
+							Import Fountain…
+						</MenuItem>
+					) : null}
+					{can("download-archive") ? (
+						<>
+							<MenuSeparator />
+							<MenuItem asChild>
+								<a href={api.projects.archiveUrl(project.id)} download>
+									Download project archive
+								</a>
+							</MenuItem>
+						</>
+					) : null}
+				</MenuContent>
+			</Menu>
+			{wantBackground && !onPage ? (
+				<BackgroundScript projectId={project.id} onSynced={setBackground} />
+			) : null}
 			<input
 				ref={fileInput}
 				type="file"
@@ -163,7 +229,7 @@ export function ExportMenu() {
 					if (file) void chooseFile(file);
 				}}
 			/>
-			<Modal
+			<Dialog
 				open={pending !== null}
 				onOpenChange={(open) => {
 					if (!open) setPending(null);
@@ -178,19 +244,19 @@ export function ExportMenu() {
 					</>
 				}
 			>
-				<p className="text-sm text-ink-soft">
+				<p className="text-ink-2">
 					The file has {pending?.script.elements.length ?? 0} elements.
 				</p>
 				<ErrorText error={importError} />
-				<div className="mt-5 flex justify-end gap-2">
-					<Button variant="quiet" onClick={() => setPending(null)}>
+				<div className="mt-6 flex justify-end gap-2">
+					<Button variant="ghost" onClick={() => setPending(null)}>
 						Cancel
 					</Button>
 					<Button variant="danger" onClick={replaceScript}>
 						Replace script
 					</Button>
 				</div>
-			</Modal>
+			</Dialog>
 		</>
 	);
 }

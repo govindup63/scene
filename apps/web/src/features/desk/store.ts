@@ -1,7 +1,14 @@
-import type { BoardItemType, DrawingPoint } from "@scene/shared";
+import type { ArrowEnd, BoardItemType, DrawingPoint } from "@scene/shared";
 import { useSyncExternalStore } from "react";
 import * as Y from "yjs";
 import { ownerOf, planLayout } from "../characters/assign";
+import {
+	arrowBounds,
+	type Rect,
+	type RectLookup,
+	resolveArrow,
+} from "./arrows";
+import { isPeaks } from "./audio";
 
 interface ItemBase {
 	id: string;
@@ -18,12 +25,20 @@ interface OwnedBase extends ItemBase {
 
 export type FileItemType = "image" | "audio" | "attachment";
 
-export type TextDeskItem = OwnedBase & { type: "text"; text: Y.Text };
+// `tag` is a revision colour name; a note without one is tagged Ink.
+export type TextDeskItem = OwnedBase & {
+	type: "text";
+	text: Y.Text;
+	tag?: string;
+};
+// Audio items get `peaks` and `duration` once someone who can edit has decoded the sound.
 export type FileDeskItem = OwnedBase & {
 	type: FileItemType;
 	fileId: string;
 	fileName: string;
 	mime: string;
+	peaks?: number[];
+	duration?: number;
 };
 export type LinkDeskItem = OwnedBase & {
 	type: "link";
@@ -39,6 +54,13 @@ export type CharacterFrameDeskItem = ItemBase & {
 	type: "character";
 	characterRef: string;
 };
+// Arrows never belong to a character: `characterId` stays null.
+export type ArrowDeskItem = OwnedBase & {
+	type: "arrow";
+	from: ArrowEnd;
+	to: ArrowEnd;
+	color: string;
+};
 
 // A read-only snapshot of one item in the board document. Text stays a live Y.Text.
 export type DeskItem =
@@ -46,11 +68,12 @@ export type DeskItem =
 	| FileDeskItem
 	| LinkDeskItem
 	| DrawingDeskItem
-	| CharacterFrameDeskItem;
+	| CharacterFrameDeskItem
+	| ArrowDeskItem;
 
 type Placement = { x: number; y: number; w?: number; h?: number };
 
-export type NewDeskItem = Placement &
+type NewPlacedItem = Placement &
 	(
 		| { type: "text"; text?: string }
 		| { type: FileItemType; fileId: string; fileName: string; mime: string }
@@ -59,10 +82,16 @@ export type NewDeskItem = Placement &
 		| { type: "character"; characterRef: string }
 	);
 
+// An arrow's box is worked out from its ends.
+export type NewDeskItem =
+	| NewPlacedItem
+	| { type: "arrow"; from: ArrowEnd; to: ArrowEnd; color: string };
+
 export type ItemPatch = Partial<{
 	title: string;
 	url: string;
 	color: string;
+	tag: string;
 	characterId: string | null;
 }>;
 
@@ -75,12 +104,12 @@ export interface Geometry {
 }
 
 export const DEFAULT_SIZE: Record<
-	NewDeskItem["type"],
+	NewPlacedItem["type"],
 	{ w: number; h: number }
 > = {
 	text: { w: 240, h: 40 },
 	image: { w: 320, h: 240 },
-	audio: { w: 300, h: 110 },
+	audio: { w: 240, h: 264 },
 	attachment: { w: 260, h: 72 },
 	link: { w: 280, h: 84 },
 	drawing: { w: 100, h: 100 },
@@ -98,8 +127,12 @@ export interface BoardStore {
 	add: (input: NewDeskItem) => string;
 	update: (id: string, patch: ItemPatch) => void;
 	setGeometry: (changes: Geometry[]) => void;
+	setArrowEnd: (id: string, end: "from" | "to", value: ArrowEnd) => void;
+	setAudioPeaks: (id: string, peaks: number[], duration: number) => void;
 	duplicate: (ids: string[]) => string[];
-	remove: (ids: string[]) => void;
+	// `rectOf` gives items' rectangles as shown, so arrow ends freed by the removal stay where
+	// they were drawn. Without it the stored rectangles are used.
+	remove: (ids: string[], rectOf?: RectLookup) => void;
 	moveInDocument: (id: string, direction: "up" | "down") => boolean;
 	setText: (id: string, value: string) => void;
 }
@@ -138,7 +171,32 @@ function isPoints(value: unknown): value is DrawingPoint[] {
 	);
 }
 
-function readItem(id: string, map: Y.Map<unknown>): DeskItem | null {
+function isEnd(value: unknown): value is ArrowEnd {
+	if (typeof value !== "object" || value === null) return false;
+	const end = value as Record<string, unknown>;
+	return (
+		(typeof end.itemId === "string" || end.itemId === null) &&
+		isNumber(end.x) &&
+		isNumber(end.y)
+	);
+}
+
+function sameEnd(a: ArrowEnd, b: ArrowEnd): boolean {
+	return a.itemId === b.itemId && a.x === b.x && a.y === b.y;
+}
+
+// An end attached to an item that is not on the board (someone removed it while the arrow was
+// being drawn) reads as free at its last known position.
+function readEnd(value: ArrowEnd, exists: (id: string) => boolean): ArrowEnd {
+	if (value.itemId === null || exists(value.itemId)) return value;
+	return { itemId: null, x: value.x, y: value.y };
+}
+
+function readItem(
+	id: string,
+	map: Y.Map<unknown>,
+	exists: (id: string) => boolean,
+): DeskItem | null {
 	const type = map.get("type") as BoardItemType | undefined;
 	const x = map.get("x");
 	const y = map.get("y");
@@ -162,7 +220,10 @@ function readItem(id: string, map: Y.Map<unknown>): DeskItem | null {
 		case "text": {
 			const text = map.get("text");
 			if (!(text instanceof Y.Text)) return null;
-			return { ...owned, type, text };
+			const tag = map.get("tag");
+			const note: TextDeskItem = { ...owned, type, text };
+			if (typeof tag === "string") note.tag = tag;
+			return note;
 		}
 		case "image":
 		case "audio":
@@ -172,13 +233,19 @@ function readItem(id: string, map: Y.Map<unknown>): DeskItem | null {
 			const mime = map.get("mime");
 			if (typeof fileId !== "string" || typeof fileName !== "string")
 				return null;
-			return {
+			const file: FileDeskItem = {
 				...owned,
 				type,
 				fileId,
 				fileName,
 				mime: typeof mime === "string" ? mime : "",
 			};
+			const peaks = map.get("peaks");
+			const duration = map.get("duration");
+			if (type === "audio" && isPeaks(peaks)) file.peaks = peaks;
+			if (type === "audio" && isNumber(duration) && duration > 0)
+				file.duration = duration;
+			return file;
 		}
 		case "link": {
 			const url = map.get("url");
@@ -202,6 +269,19 @@ function readItem(id: string, map: Y.Map<unknown>): DeskItem | null {
 				color: typeof color === "string" ? color : "currentColor",
 			};
 		}
+		case "arrow": {
+			const from = map.get("from");
+			const to = map.get("to");
+			const color = map.get("color");
+			if (!isEnd(from) || !isEnd(to)) return null;
+			return {
+				...owned,
+				type,
+				from: readEnd(from, exists),
+				to: readEnd(to, exists),
+				color: typeof color === "string" ? color : "currentColor",
+			};
+		}
 		default:
 			return null;
 	}
@@ -210,7 +290,12 @@ function readItem(id: string, map: Y.Map<unknown>): DeskItem | null {
 function shallowEqual(a: DeskItem, b: DeskItem): boolean {
 	const keysA = Object.keys(a) as (keyof DeskItem)[];
 	if (keysA.length !== Object.keys(b).length) return false;
-	return keysA.every((key) => a[key] === b[key]);
+	return keysA.every((key) => {
+		const left: unknown = a[key];
+		const right: unknown = b[key];
+		if (left === right) return true;
+		return isEnd(left) && isEnd(right) && sameEnd(left, right);
+	});
 }
 
 export function newItemId(): string {
@@ -253,8 +338,9 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 		const next: DeskItem[] = [];
 		const nextById = new Map<string, DeskItem>();
 		let changed = false;
+		const exists = (id: string) => items.has(id);
 		for (const [id, map] of items) {
-			const fresh = readItem(id, map);
+			const fresh = readItem(id, map, exists);
 			if (!fresh) continue;
 			const previous = byId.get(id);
 			const item = previous && shallowEqual(previous, fresh) ? previous : fresh;
@@ -328,7 +414,53 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 		return id;
 	}
 
+	function storedRect(id: string): Rect | undefined {
+		const item = get(id);
+		return item && item.type !== "arrow" ? item : undefined;
+	}
+
+	function writeArrow(map: Y.Map<unknown>, from: ArrowEnd, to: ArrowEnd) {
+		map.set("from", from);
+		map.set("to", to);
+		for (const [key, value] of Object.entries(arrowBounds(from, to))) {
+			if (map.get(key) !== value) map.set(key, value);
+		}
+	}
+
+	// Ends attached to items in `gone` become free where they are drawn now.
+	function freeEnds(gone: Set<string>, rectOf: RectLookup) {
+		for (const item of getItems()) {
+			if (item.type !== "arrow" || gone.has(item.id)) continue;
+			const fromGone = item.from.itemId !== null && gone.has(item.from.itemId);
+			const toGone = item.to.itemId !== null && gone.has(item.to.itemId);
+			const map = items.get(item.id);
+			if ((!fromGone && !toGone) || !map) continue;
+			const points = resolveArrow(item.from, item.to, rectOf);
+			writeArrow(
+				map,
+				fromGone ? { itemId: null, ...points.from } : item.from,
+				toGone ? { itemId: null, ...points.to } : item.to,
+			);
+		}
+	}
+
 	function add(input: NewDeskItem): string {
+		if (input.type === "arrow") {
+			const bounds = arrowBounds(input.from, input.to);
+			let arrowId = "";
+			transact(() => {
+				arrowId = insert({
+					type: "arrow",
+					...bounds,
+					order: orderFor(bounds),
+					characterId: null,
+					from: input.from,
+					to: input.to,
+					color: input.color,
+				});
+			});
+			return arrowId;
+		}
 		const size = DEFAULT_SIZE[input.type];
 		const rect = {
 			x: input.x,
@@ -384,11 +516,52 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 	}
 
 	// Moving a character frame carries its items along, and an item whose centre lands in a
-	// frame now belongs to that character.
+	// frame now belongs to that character. A moved arrow takes both its ends along; arrows
+	// attached to moved items get their ends' last known positions updated.
 	function setGeometry(changes: Geometry[]) {
 		const present = changes.filter((change) => items.has(change.id));
 		if (present.length === 0) return;
-		const plan = planLayout(getItems(), present);
+		const current = getItems();
+		const plan = planLayout(current, present);
+		const placed = new Map<string, Rect>();
+		for (const item of current) placed.set(item.id, { ...item });
+		for (const change of plan) {
+			const rect = placed.get(change.id);
+			if (!rect) continue;
+			for (const key of ["x", "y", "w", "h"] as const) {
+				const value = change[key];
+				if (isNumber(value)) rect[key] = value;
+			}
+		}
+		const moved = new Set(plan.map((change) => change.id));
+		const arrows: [string, ArrowEnd, ArrowEnd][] = [];
+		for (const item of current) {
+			if (item.type !== "arrow") continue;
+			if (moved.has(item.id)) {
+				const rect = placed.get(item.id) as Rect;
+				const dx = rect.x - item.x;
+				const dy = rect.y - item.y;
+				const shift = (end: ArrowEnd) => ({
+					...end,
+					x: end.x + dx,
+					y: end.y + dy,
+				});
+				arrows.push([item.id, shift(item.from), shift(item.to)]);
+				continue;
+			}
+			const follows = [item.from.itemId, item.to.itemId].some(
+				(id) => id !== null && moved.has(id),
+			);
+			if (!follows) continue;
+			const points = resolveArrow(item.from, item.to, (id) =>
+				get(id)?.type === "arrow" ? undefined : placed.get(id),
+			);
+			arrows.push([
+				item.id,
+				{ ...item.from, ...points.from },
+				{ ...item.to, ...points.to },
+			]);
+		}
 		transact(() => {
 			for (const { id, characterId, ...rect } of plan) {
 				const map = items.get(id);
@@ -398,6 +571,28 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 				}
 				if (characterId !== undefined) map.set("characterId", characterId);
 			}
+			for (const [id, from, to] of arrows) {
+				const map = items.get(id);
+				if (map) writeArrow(map, from, to);
+			}
+		});
+	}
+
+	function setArrowEnd(id: string, end: "from" | "to", value: ArrowEnd) {
+		const item = get(id);
+		const map = items.get(id);
+		if (item?.type !== "arrow" || !map) return;
+		const ends = { from: item.from, to: item.to, [end]: value };
+		transact(() => writeArrow(map, ends.from, ends.to));
+	}
+
+	// The waveform is not something a person did, so it stays off the undo stack.
+	function setAudioPeaks(id: string, peaks: number[], duration: number) {
+		const map = items.get(id);
+		if (map?.get("type") !== "audio") return;
+		doc.transact(() => {
+			map.set("peaks", peaks);
+			map.set("duration", duration);
 		});
 	}
 
@@ -414,6 +609,18 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 				}
 				fields.x = Number(fields.x) + DUPLICATE_OFFSET;
 				fields.y = Number(fields.y) + DUPLICATE_OFFSET;
+				const item = get(id);
+				// A copy of an arrow sits beside the original, so neither of its ends is attached.
+				if (item?.type === "arrow") {
+					const shift = (end: ArrowEnd) => ({
+						itemId: null,
+						x: end.x + DUPLICATE_OFFSET,
+						y: end.y + DUPLICATE_OFFSET,
+					});
+					const from = shift(item.from);
+					const to = shift(item.to);
+					Object.assign(fields, { from, to, ...arrowBounds(from, to) });
+				}
 				fields.order = orderAfter(id);
 				created.push(insert(fields));
 			}
@@ -424,7 +631,7 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 	// Items in a removed character frame stay on the board and no longer belong to anyone.
 	// A frame is removed together with its character, so removing it is kept off the undo stack:
 	// undo would bring back a frame for a character that no longer exists.
-	function remove(ids: string[]) {
+	function remove(ids: string[], rectOf: RectLookup = storedRect) {
 		const frames = new Set<string>();
 		const freed = new Set<string>();
 		for (const id of ids) {
@@ -435,6 +642,7 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 		}
 		if (frames.size > 0) {
 			doc.transact(() => {
+				freeEnds(frames, rectOf);
 				for (const id of frames) items.delete(id);
 				for (const item of getItems()) {
 					if (item.type === "character") continue;
@@ -446,12 +654,14 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 		const rest = ids.filter((id) => !frames.has(id));
 		if (rest.length === 0) return;
 		transact(() => {
+			freeEnds(new Set(rest), rectOf);
 			for (const id of rest) items.delete(id);
 		});
 	}
 
+	// Arrows are not in the document, so moving steps over them.
 	function moveInDocument(id: string, direction: "up" | "down"): boolean {
-		const sorted = getItems();
+		const sorted = getItems().filter((item) => item.type !== "arrow");
 		const index = sorted.findIndex((item) => item.id === id);
 		if (index === -1) return false;
 		let order: number;
@@ -483,6 +693,8 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 		add,
 		update,
 		setGeometry,
+		setArrowEnd,
+		setAudioPeaks,
 		duplicate,
 		remove,
 		moveInDocument,

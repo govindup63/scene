@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
-import { Button, ErrorText, Loading } from "../../components/ui";
+import { Button, buttonClass } from "../../components/Button";
+import { ErrorText } from "../../components/ui";
 import { api, isApiError } from "../../lib/api";
 import { signOut } from "../../lib/auth";
 import { queryKeys } from "../../lib/query-keys";
-import { AuthLayout } from "../auth/AuthLayout";
+import { AuthLayout, AuthLoading, authLink, Notice } from "../auth/AuthLayout";
 import { useSession } from "../auth/session";
 
 const roleText = { editor: "an editor", viewer: "a viewer" } as const;
@@ -39,17 +40,26 @@ export function AcceptInvitePage() {
 		},
 	});
 
-	if (invitation.isPending || session.status === "loading") return <Loading />;
+	if (invitation.isPending || session.status === "loading")
+		return <AuthLoading />;
 
 	if (invitation.isError) {
 		return (
-			<AuthLayout title="Invitation">
+			<AuthLayout
+				title="Invitation"
+				scene="INVITATION"
+				footer={
+					<Link to="/" className={authLink}>
+						Go to Scene
+					</Link>
+				}
+			>
 				{isApiError(invitation.error, "not_found") ? (
-					<p className="text-ink-soft">
+					<Notice>
 						This invitation link is not valid. It may have expired, been
 						revoked, or already been used. Ask the person who sent it for a new
 						one.
-					</p>
+					</Notice>
 				) : (
 					<ErrorText error={invitation.error} />
 				)}
@@ -66,23 +76,26 @@ export function AcceptInvitePage() {
 		email.toLowerCase() !== me.email.toLowerCase();
 
 	return (
-		<AuthLayout title="Invitation">
-			<p className="text-lg text-ink">
+		<AuthLayout title="Invitation" scene="INVITATION">
+			<p className="text-ink-2">
 				You have been invited to{" "}
-				<strong className="font-serif font-medium">{projectName}</strong> as{" "}
-				{roleText[role]}.
+				<strong className="mt-1 block text-title text-ink">
+					{projectName}
+				</strong>
 			</p>
-			<p className="mt-2 text-sm text-ink-soft">{roleMeaning[role]}</p>
+			<p className="mt-1 text-ink-2">
+				as {roleText[role]}. {roleMeaning[role]}
+			</p>
 
 			{me ? (
-				<div className="mt-8 flex flex-col gap-4">
+				<div className="mt-8 flex flex-col gap-4 border-t border-rule pt-6">
 					{wrongAccount ? (
-						<p className="rounded-md border border-danger px-4 py-3 text-sm text-ink">
+						<Notice tone="warning">
 							This invitation is for {email}. You are signed in with a different
 							account.
-						</p>
+						</Notice>
 					) : null}
-					<p className="text-sm text-ink-soft">
+					<p className="text-ink-2">
 						You will join as{" "}
 						<strong className="font-medium text-ink">{me.name}</strong> (
 						{me.email}).
@@ -97,7 +110,7 @@ export function AcceptInvitePage() {
 							Accept invitation
 						</Button>
 						<Button
-							variant="quiet"
+							variant="ghost"
 							disabled={switchAccount.isPending}
 							onClick={() => switchAccount.mutate()}
 						>
@@ -106,23 +119,18 @@ export function AcceptInvitePage() {
 					</div>
 				</div>
 			) : (
-				<div className="mt-8 flex flex-col gap-4">
+				<div className="mt-8 flex flex-col gap-4 border-t border-rule pt-6">
 					{email ? (
-						<p className="text-sm text-ink-soft">
-							The invitation is for {email}.
-						</p>
+						<p className="text-ink-2">The invitation is for {email}.</p>
 					) : null}
 					<div className="flex flex-wrap items-center gap-4">
 						<Link
 							to={`/sign-up?invite=${encodeURIComponent(token)}&next=${next}`}
-							className="rounded-md bg-accent px-3.5 py-2 text-sm font-medium text-on-accent hover:opacity-90"
+							className={buttonClass({ variant: "primary" })}
 						>
 							Create an account
 						</Link>
-						<Link
-							to={`/sign-in?next=${next}`}
-							className="text-sm text-accent underline underline-offset-2"
-						>
+						<Link to={`/sign-in?next=${next}`} className={authLink}>
 							Sign in
 						</Link>
 					</div>

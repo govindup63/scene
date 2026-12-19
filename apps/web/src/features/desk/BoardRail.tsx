@@ -1,28 +1,42 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useRef, useState } from "react";
+import {
+	ArrowDown,
+	ArrowUp,
+	PanelLeftClose,
+	PanelLeftOpen,
+	Pencil,
+	Plus,
+	X,
+} from "lucide-react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
+import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { IconButton } from "../../components/IconButton";
 import { useToast } from "../../components/toast";
-import { Button, errorMessage, inputClass, Modal } from "../../components/ui";
+import { errorMessage } from "../../components/ui";
 import { api } from "../../lib/api";
 import type { Board } from "../../lib/api-types";
 import { queryKeys } from "../../lib/query-keys";
-import { forgetBoard } from "./last-board";
+import { forgetBoard, railCollapsed, storeRailCollapsed } from "./last-board";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-	`block min-w-0 flex-1 truncate rounded-md px-2.5 py-1.5 text-sm ${isActive ? "bg-accent-soft text-ink" : "text-ink-soft hover:bg-rule/50 hover:text-ink"}`;
+	`block min-w-0 flex-1 truncate rounded-control px-2 py-1.5 text-label hover:transition-colors hover:duration-press ${isActive ? "rounded-l-none bg-mark-tint text-ink shadow-mark-edge" : "text-ink-2 hover:bg-ink/6 hover:text-ink"}`;
 
-const iconButton =
-	"rounded px-1.5 py-0.5 text-xs text-muted hover:bg-rule/60 hover:text-ink disabled:invisible";
+const icon = { size: 14, strokeWidth: 1.5 } as const;
 
 function NameForm({
 	initial,
 	onSubmit,
 	onCancel,
+	onKeyboardClose,
 	pending,
 }: {
 	initial: string;
 	onSubmit: (name: string) => void;
 	onCancel: () => void;
+	// Closed with Enter or Escape rather than by clicking away, so focus should go back.
+	onKeyboardClose: () => void;
 	pending: boolean;
 }) {
 	const [name, setName] = useState(initial);
@@ -32,6 +46,7 @@ function NameForm({
 		event?.preventDefault();
 		if (submitted.current) return;
 		submitted.current = true;
+		if (event) onKeyboardClose();
 		const trimmed = name.trim();
 		if (!trimmed || trimmed === initial) onCancel();
 		else onSubmit(trimmed);
@@ -50,10 +65,11 @@ function NameForm({
 				onKeyDown={(event) => {
 					if (event.key === "Escape") {
 						submitted.current = true;
+						onKeyboardClose();
 						onCancel();
 					}
 				}}
-				className={`${inputClass} py-1 text-sm`}
+				className="field-control h-7"
 			/>
 		</form>
 	);
@@ -76,9 +92,24 @@ export function BoardRail({
 	const [creating, setCreating] = useState(false);
 	const [renaming, setRenaming] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState<Board | null>(null);
+	const [collapsed, setCollapsed] = useState(railCollapsed);
+	const railRef = useRef<HTMLElement>(null);
+	// What gets focus once a name field closes from the keyboard: "new" for the New board
+	// button, or a board's id for its link.
+	const refocus = useRef<string | null>(null);
+	useEffect(() => {
+		const target = refocus.current;
+		if (!target || creating || renaming) return;
+		const element = railRef.current?.querySelector<HTMLElement>(
+			target === "new" ? "[data-new-board]" : `[data-board="${target}"]`,
+		);
+		if (!element) return;
+		refocus.current = null;
+		element.focus();
+	});
 	const listKey = queryKeys.boards(projectId);
 	const refresh = () => queryClient.invalidateQueries({ queryKey: listKey });
-	const onError = (error: unknown) => toast(errorMessage(error));
+	const onError = (error: unknown) => toast(errorMessage(error), "error");
 
 	const create = useMutation({
 		mutationFn: (name: string) => api.boards.create(projectId, name),
@@ -88,6 +119,7 @@ export function BoardRail({
 				board,
 			]);
 			setCreating(false);
+			if (refocus.current) refocus.current = board.id;
 			navigate(`/p/${projectId}/desk/${board.id}`);
 			void refresh();
 		},
@@ -129,107 +161,142 @@ export function BoardRail({
 		onError,
 	});
 
-	return (
-		<aside className="flex w-60 shrink-0 flex-col gap-2 border-r border-rule bg-paper px-2 py-4">
-			<h2 className="px-2.5 text-xs font-medium tracking-wide text-muted uppercase">
-				Boards
-			</h2>
-			<nav aria-label="Boards">
-				<ul className="flex flex-col gap-0.5">
-					{boards.map((board, index) => (
-						<li key={board.id} className="group flex items-center gap-1">
-							{renaming === board.id ? (
-								<div className="flex-1">
-									<NameForm
-										initial={board.name}
-										pending={rename.isPending}
-										onCancel={() => setRenaming(null)}
-										onSubmit={(name) => rename.mutate({ id: board.id, name })}
-									/>
-								</div>
-							) : (
-								<>
-									<NavLink
-										to={`/p/${projectId}/desk/${board.id}`}
-										className={linkClass}
-									>
-										{board.name}
-									</NavLink>
-									{canEdit ? (
-										<div className="flex shrink-0 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-											<button
-												type="button"
-												aria-label={`Rename ${board.name}`}
-												title="Rename"
-												className={iconButton}
-												onClick={() => setRenaming(board.id)}
-											>
-												✎
-											</button>
-											<button
-												type="button"
-												aria-label={`Move ${board.name} up`}
-												title="Move up"
-												disabled={index === 0 || reorder.isPending}
-												className={iconButton}
-												onClick={() => {
-													const previous = boards[index - 1];
-													if (previous) reorder.mutate([board, previous]);
-												}}
-											>
-												↑
-											</button>
-											<button
-												type="button"
-												aria-label={`Move ${board.name} down`}
-												title="Move down"
-												disabled={
-													index === boards.length - 1 || reorder.isPending
-												}
-												className={iconButton}
-												onClick={() => {
-													const next = boards[index + 1];
-													if (next) reorder.mutate([board, next]);
-												}}
-											>
-												↓
-											</button>
-											<button
-												type="button"
-												aria-label={`Delete ${board.name}`}
-												title="Delete"
-												className={`${iconButton} hover:text-danger`}
-												onClick={() => setDeleting(board)}
-											>
-												×
-											</button>
-										</div>
-									) : null}
-								</>
-							)}
-						</li>
-					))}
-				</ul>
-			</nav>
-			{canEdit ? (
-				creating ? (
-					<NameForm
-						initial=""
-						pending={create.isPending}
-						onCancel={() => setCreating(false)}
-						onSubmit={(name) => create.mutate(name)}
+	function collapse(next: boolean) {
+		setCollapsed(next);
+		storeRailCollapsed(next);
+	}
+
+	if (collapsed) {
+		return (
+			<aside className="flex w-12 shrink-0 flex-col border-r border-rule bg-surface">
+				<div className="flex h-11 shrink-0 items-center justify-center border-b border-rule">
+					<IconButton
+						label="Show boards"
+						tooltipSide="right"
+						size="sm"
+						icon={<PanelLeftOpen size={16} strokeWidth={1.5} />}
+						onClick={() => collapse(false)}
 					/>
-				) : (
-					<Button
-						variant="quiet"
-						className="justify-start"
-						onClick={() => setCreating(true)}
-					>
-						New board
-					</Button>
-				)
-			) : null}
-			<Modal
+				</div>
+			</aside>
+		);
+	}
+
+	return (
+		<aside
+			ref={railRef}
+			className="flex w-52 shrink-0 flex-col border-r border-rule bg-surface"
+		>
+			<div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-rule pr-2 pl-4">
+				<h2 className="text-label text-ink">Boards</h2>
+				<IconButton
+					label="Hide boards"
+					tooltipSide="right"
+					size="sm"
+					icon={<PanelLeftClose size={16} strokeWidth={1.5} />}
+					onClick={() => collapse(true)}
+				/>
+			</div>
+			<div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pt-2 pb-4">
+				<nav aria-label="Boards">
+					<ul className="flex flex-col gap-0.5">
+						{boards.map((board, index) => (
+							<li key={board.id} className="group flex items-center gap-1">
+								{renaming === board.id ? (
+									<div className="flex-1">
+										<NameForm
+											initial={board.name}
+											pending={rename.isPending}
+											onCancel={() => setRenaming(null)}
+											onKeyboardClose={() => {
+												refocus.current = board.id;
+											}}
+											onSubmit={(name) => rename.mutate({ id: board.id, name })}
+										/>
+									</div>
+								) : (
+									<>
+										<NavLink
+											to={`/p/${projectId}/desk/${board.id}`}
+											data-board={board.id}
+											className={linkClass}
+										>
+											{board.name}
+										</NavLink>
+										{canEdit ? (
+											<div className="flex w-0 shrink-0 overflow-hidden group-focus-within:w-auto group-hover:w-auto">
+												<IconButton
+													label={`Rename ${board.name}`}
+													size="sm"
+													icon={<Pencil {...icon} />}
+													className="w-6"
+													onClick={() => setRenaming(board.id)}
+												/>
+												<IconButton
+													label={`Move ${board.name} up`}
+													size="sm"
+													icon={<ArrowUp {...icon} />}
+													className="w-6 disabled:invisible"
+													disabled={index === 0 || reorder.isPending}
+													onClick={() => {
+														const previous = boards[index - 1];
+														if (previous) reorder.mutate([board, previous]);
+													}}
+												/>
+												<IconButton
+													label={`Move ${board.name} down`}
+													size="sm"
+													icon={<ArrowDown {...icon} />}
+													className="w-6 disabled:invisible"
+													disabled={
+														index === boards.length - 1 || reorder.isPending
+													}
+													onClick={() => {
+														const next = boards[index + 1];
+														if (next) reorder.mutate([board, next]);
+													}}
+												/>
+												<IconButton
+													label={`Delete ${board.name}`}
+													size="sm"
+													icon={<X {...icon} />}
+													className="w-6 hover:not-disabled:text-danger"
+													onClick={() => setDeleting(board)}
+												/>
+											</div>
+										) : null}
+									</>
+								)}
+							</li>
+						))}
+					</ul>
+				</nav>
+				{canEdit ? (
+					creating ? (
+						<NameForm
+							initial=""
+							pending={create.isPending}
+							onCancel={() => setCreating(false)}
+							onKeyboardClose={() => {
+								refocus.current = "new";
+							}}
+							onSubmit={(name) => create.mutate(name)}
+						/>
+					) : (
+						<Button
+							variant="ghost"
+							size="sm"
+							data-new-board
+							className="justify-start"
+							icon={<Plus {...icon} />}
+							onClick={() => setCreating(true)}
+						>
+							New board
+						</Button>
+					)
+				) : null}
+			</div>
+			<Dialog
 				open={deleting !== null}
 				onOpenChange={(open) => {
 					if (!open) setDeleting(null);
@@ -238,7 +305,9 @@ export function BoardRail({
 				description="Everything on this board is removed for everyone in the project. This cannot be undone."
 			>
 				<div className="flex justify-end gap-2">
-					<Button onClick={() => setDeleting(null)}>Cancel</Button>
+					<Button variant="ghost" onClick={() => setDeleting(null)}>
+						Cancel
+					</Button>
 					<Button
 						variant="danger"
 						disabled={remove.isPending}
@@ -249,7 +318,7 @@ export function BoardRail({
 						Delete board
 					</Button>
 				</div>
-			</Modal>
+			</Dialog>
 		</aside>
 	);
 }

@@ -1,8 +1,5 @@
-import type { DrawingPoint } from "@scene/shared";
+import type { ArrowEnd, DrawingPoint } from "@scene/shared";
 import {
-	Background,
-	BackgroundVariant,
-	Controls,
 	type NodeChangeset,
 	Panel,
 	ReactFlow,
@@ -10,6 +7,7 @@ import {
 	useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import { X } from "lucide-react";
 import {
 	type DragEvent,
 	type MouseEvent,
@@ -20,38 +18,48 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { IconButton } from "../../components/IconButton";
+import type { RevisionColorName } from "../../components/revision";
 import { useToast } from "../../components/toast";
 import { api } from "../../lib/api";
+import { isShortcut } from "../../lib/keys";
 import {
 	CharacterFramesContext,
 	carryMembers,
 	useCharacterFrameActions,
 	useFocusParam,
 } from "../characters/frame";
+import { ArrowLayer } from "./arrow-tool";
+import { revisionName } from "./colors";
 import { DeskContext, type DeskContextValue } from "./context";
-import { DRAW_COLORS, DrawingLayer, strokeToItem } from "./drawing";
+import { DrawingLayer, strokeToItem } from "./drawing";
 import { ingestFiles, ingestText } from "./ingest";
 import { deskNodeTypes } from "./items/registry";
 import type { DeskNode } from "./items/types";
-import { finishedMoves, releaseTextHeights, syncNodes } from "./nodes";
-import { type BoardStore, useBoardItems } from "./store";
+import {
+	finishedMoves,
+	layoutArrows,
+	nodeRects,
+	releaseTextHeights,
+	syncNodes,
+} from "./nodes";
+import { type BoardStore, type DeskItem, useBoardItems } from "./store";
+import { BoardToolbar } from "./toolbar";
+import {
+	DESK_KEYS,
+	ignoresShortcuts,
+	type Tool,
+	type ToolId,
+	toolForKey,
+} from "./tools";
+import { DotGrid, ZoomCluster } from "./zoom";
 
-type Tool = "select" | "text" | "draw";
-
-const TOOLS: { id: Tool; label: string; key: string }[] = [
-	{ id: "select", label: "Select", key: "v" },
-	{ id: "text", label: "Text", key: "t" },
-	{ id: "draw", label: "Draw", key: "p" },
-];
-
-function isEditable(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	return (
-		target.isContentEditable ||
-		target.tagName === "INPUT" ||
-		target.tagName === "TEXTAREA" ||
-		target.tagName === "SELECT"
-	);
+// Notes carry a tag colour; drawings and arrows are drawn in theirs.
+function itemColor(item: DeskItem): RevisionColorName | null {
+	if (item.type === "text") return revisionName(item.tag);
+	if (item.type === "drawing" || item.type === "arrow")
+		return revisionName(item.color);
+	return null;
 }
 
 function isPane(target: EventTarget | null): boolean {
@@ -92,10 +100,10 @@ function Surface({
 	const pointer = useRef<{ x: number; y: number } | null>(null);
 	const pendingSelect = useRef(new Set<string>());
 	const [nodes, setNodes] = useState<DeskNode[]>(() =>
-		syncNodes([], items, deskNodeTypes),
+		layoutArrows(syncNodes([], items, deskNodeTypes)),
 	);
 	const [tool, setTool] = useState<Tool>("select");
-	const [color, setColor] = useState<string>(DRAW_COLORS[0].value);
+	const [color, setColor] = useState<RevisionColorName>("Ink");
 	const [focusId, setFocusId] = useState<string | null>(null);
 	const [uploading, setUploading] = useState(0);
 	const [tooLarge, setTooLarge] = useState<string | null>(null);
@@ -111,7 +119,9 @@ function Surface({
 			),
 		);
 		for (const id of arrivals) pendingSelect.current.delete(id);
-		setNodes((previous) => syncNodes(previous, items, deskNodeTypes, arrivals));
+		setNodes((previous) =>
+			layoutArrows(syncNodes(previous, items, deskNodeTypes, arrivals)),
+		);
 	}, [items]);
 
 	const selectWhenAdded = useCallback((ids: string[]) => {
@@ -120,7 +130,9 @@ function Surface({
 
 	const onNodesChange = useCallback(
 		(changes: NodeChangeset<DeskNode>) => {
-			setNodes((current) => releaseTextHeights(changes.applyTo(current)));
+			setNodes((current) =>
+				layoutArrows(releaseTextHeights(changes.applyTo(current))),
+			);
 			if (!canEdit) return;
 			const moves = finishedMoves(changes);
 			if (moves.length > 0) store.setGeometry(moves);
@@ -171,7 +183,7 @@ function Surface({
 					store,
 					upload: (file) => api.files.upload(projectId, file),
 					onTooLarge: setTooLarge,
-					onError: toast,
+					onError: (message) => toast(message, "error"),
 				});
 			} finally {
 				setUploading((count) => count - files.length);
@@ -180,36 +192,48 @@ function Surface({
 		[store, projectId, toast],
 	);
 
+	const chooseTool = useCallback(
+		(id: ToolId) => {
+			if (id === "character") characterFrames.actions.create();
+			else if (id === "upload") fileInput.current?.click();
+			else setTool(id);
+		},
+		[characterFrames.actions],
+	);
+
 	useEffect(() => {
 		function onKeyDown(event: KeyboardEvent) {
-			if (isEditable(event.target)) return;
-			const mod = event.metaKey || event.ctrlKey;
-			const key = event.key.toLowerCase();
-			if (event.key === "Escape") {
+			if (ignoresShortcuts(event.target)) return;
+			if (isShortcut(event, DESK_KEYS.select)) {
 				setTool("select");
 				return;
 			}
 			if (!canEdit) return;
-			if (mod && key === "z") {
+			if (isShortcut(event, DESK_KEYS.undo)) {
 				event.preventDefault();
-				if (event.shiftKey) store.undoManager.redo();
-				else store.undoManager.undo();
-			} else if (mod && key === "y") {
+				store.undoManager.undo();
+			} else if (DESK_KEYS.redo.some((keys) => isShortcut(event, keys))) {
 				event.preventDefault();
 				store.undoManager.redo();
-			} else if (mod && key === "d") {
+			} else if (isShortcut(event, DESK_KEYS.duplicate)) {
 				event.preventDefault();
 				const selected = nodesRef.current
 					.filter((node) => node.selected)
 					.map((node) => node.id);
 				if (selected.length > 0) selectWhenAdded(store.duplicate(selected));
-			} else if (!mod && !event.altKey) {
-				const match = TOOLS.find((t) => t.key === key);
-				if (match) setTool(match.id);
+			} else if (
+				!(event.metaKey || event.ctrlKey || event.altKey || event.repeat)
+			) {
+				const match = toolForKey(event.key);
+				if (!match) return;
+				// The letter must not land in the field a tool may open, such as the character's name.
+				event.preventDefault();
+				chooseTool(match.id);
 			}
 		}
 		function onPaste(event: ClipboardEvent) {
-			if (!canEdit || isEditable(event.target) || !event.clipboardData) return;
+			if (!canEdit || ignoresShortcuts(event.target) || !event.clipboardData)
+				return;
 			const files = [...event.clipboardData.files];
 			const at = dropPoint();
 			if (files.length > 0) {
@@ -229,7 +253,7 @@ function Surface({
 			document.removeEventListener("keydown", onKeyDown);
 			document.removeEventListener("paste", onPaste);
 		};
-	}, [canEdit, store, dropPoint, upload, selectWhenAdded]);
+	}, [canEdit, store, dropPoint, upload, selectWhenAdded, chooseTool]);
 
 	function onDragOver(event: DragEvent<HTMLDivElement>) {
 		if (!canEdit) return;
@@ -273,6 +297,29 @@ function Surface({
 		if (item) store.add(item);
 	}
 
+	function onArrow(from: ArrowEnd, to: ArrowEnd) {
+		selectWhenAdded([store.add({ type: "arrow", from, to, color })]);
+		setTool("select");
+	}
+
+	const coloured =
+		tool === "select"
+			? nodes.filter((node) => node.selected && itemColor(node.data.item))
+			: [];
+	const showColors = tool === "draw" || tool === "arrow" || coloured.length > 0;
+	const first = coloured[0]?.data.item;
+	const shownColor = (first && itemColor(first)) ?? color;
+
+	function chooseColor(name: RevisionColorName) {
+		setColor(name);
+		for (const node of coloured) {
+			store.update(
+				node.id,
+				node.data.item.type === "text" ? { tag: name } : { color: name },
+			);
+		}
+	}
+
 	const clearFocus = useCallback(() => setFocusId(null), []);
 	const context = useMemo<DeskContextValue>(
 		() => ({ store, canEdit, focusId, clearFocus }),
@@ -304,7 +351,9 @@ function Surface({
 						nodeTypes={deskNodeTypes}
 						onNodesChange={onNodesChange}
 						onNodeDrag={(_event, _node, dragged) =>
-							setNodes((current) => carryMembers(current, dragged))
+							setNodes((current) =>
+								layoutArrows(carryMembers(current, dragged)),
+							)
 						}
 						onBeforeDelete={async ({ nodes: removing }) => {
 							// Deleting a character asks first; everything else goes at once.
@@ -316,14 +365,19 @@ function Surface({
 							const rest = removing.filter((node) => node.type !== "character");
 							return rest.length > 0 ? { nodes: rest, edges: [] } : false;
 						}}
-						onDelete={({ nodes: removed }) =>
-							store.remove(removed.map((node) => node.id))
-						}
+						onDelete={({ nodes: removed }) => {
+							const rects = nodeRects(nodesRef.current);
+							store.remove(
+								removed.map((node) => node.id),
+								(id) => rects.get(id),
+							);
+						}}
 						onInit={focus.onInit}
+						proOptions={{ hideAttribution: true }}
 						onPaneClick={onPaneClick}
 						nodesDraggable={canEdit}
 						nodesConnectable={false}
-						deleteKeyCode={canEdit ? ["Backspace", "Delete"] : null}
+						deleteKeyCode={canEdit ? DESK_KEYS.delete : null}
 						multiSelectionKeyCode={["Shift", "Meta", "Control"]}
 						selectionOnDrag
 						panOnDrag={[1, 2]}
@@ -335,105 +389,73 @@ function Surface({
 						fitView={initialFit}
 						fitViewOptions={{ maxZoom: 1, padding: "20%" }}
 					>
-						<Background variant={BackgroundVariant.Dots} gap={24} size={1.5} />
-						<Controls showInteractive={false} position="bottom-left" />
+						<DotGrid />
+						<ZoomCluster />
 						{canEdit ? (
-							<Panel position="top-left">
-								<div
-									role="toolbar"
-									aria-label="Board tools"
-									className="flex items-center gap-1 rounded-md border border-rule bg-sheet p-1 shadow-sm"
-								>
-									{TOOLS.map((t) => (
-										<button
-											key={t.id}
-											type="button"
-											aria-pressed={tool === t.id}
-											title={`${t.label} (${t.key.toUpperCase()})`}
-											onClick={() => setTool(t.id)}
-											className={`rounded px-2.5 py-1.5 text-sm ${tool === t.id ? "bg-accent text-on-accent" : "text-ink-soft hover:bg-rule/50 hover:text-ink"}`}
-										>
-											{t.label}
-										</button>
-									))}
-									{tool === "draw" ? (
-										<fieldset className="ml-1 flex items-center gap-1 border-l border-rule pl-2">
-											<legend className="sr-only">Colour</legend>
-											{DRAW_COLORS.map((c) => (
-												<button
-													key={c.value}
-													type="button"
-													aria-label={c.name}
-													aria-pressed={color === c.value}
-													onClick={() => setColor(c.value)}
-													className={`h-5 w-5 rounded-full border-2 ${color === c.value ? "border-ink" : "border-transparent"}`}
-													style={{ backgroundColor: c.value }}
-												/>
-											))}
-										</fieldset>
-									) : null}
-									<button
-										type="button"
-										onClick={() => fileInput.current?.click()}
-										className="ml-1 rounded border-l border-rule px-2.5 py-1.5 text-sm text-ink-soft hover:bg-rule/50 hover:text-ink"
-									>
-										Upload
-									</button>
-									<button
-										type="button"
-										onClick={characterFrames.actions.create}
-										className="rounded px-2.5 py-1.5 text-sm text-ink-soft hover:bg-rule/50 hover:text-ink"
-									>
-										Character
-									</button>
-									<input
-										ref={fileInput}
-										type="file"
-										multiple
-										hidden
-										aria-label="Upload files"
-										onChange={(event) => {
-											const files = [...(event.target.files ?? [])];
-											event.target.value = "";
-											pointer.current = null;
-											void upload(files, dropPoint());
-										}}
-									/>
-								</div>
-							</Panel>
-						) : null}
-						{uploading > 0 || tooLarge ? (
 							<Panel position="bottom-center">
-								{uploading > 0 ? (
-									<p
-										role="status"
-										className="rounded-md border border-rule bg-sheet px-3 py-1.5 text-sm text-ink-soft shadow-sm"
-									>
-										Uploading {uploading} {uploading === 1 ? "file" : "files"}…
-									</p>
-								) : null}
-								{tooLarge ? (
-									<div
-										role="alert"
-										className="mb-2 flex items-start gap-3 rounded-md border border-danger bg-sheet px-3 py-2 text-sm text-danger shadow-sm"
-									>
-										<span>{tooLarge}</span>
-										<button
-											type="button"
-											aria-label="Dismiss"
-											onClick={() => setTooLarge(null)}
-											className="leading-none text-muted hover:text-ink"
+								<BoardToolbar
+									tool={tool}
+									onTool={chooseTool}
+									colors={
+										showColors
+											? { value: shownColor, onChoose: chooseColor }
+											: null
+									}
+								>
+									{tooLarge ? (
+										<div
+											role="alert"
+											className="flex animate-enter items-start gap-3 rounded-card border border-danger bg-raised px-3 py-2 text-danger shadow-raised"
 										>
-											×
-										</button>
-									</div>
-								) : null}
+											<span>{tooLarge}</span>
+											<IconButton
+												label="Dismiss"
+												size="sm"
+												icon={<X size={16} strokeWidth={1.5} />}
+												className="-my-1 -mr-2"
+												onClick={() => setTooLarge(null)}
+											/>
+										</div>
+									) : null}
+									{uploading > 0 ? (
+										<p
+											role="status"
+											className="layer-raised animate-enter px-3 py-1.5 text-ink-2"
+										>
+											Uploading {uploading} {uploading === 1 ? "file" : "files"}
+											…
+										</p>
+									) : null}
+								</BoardToolbar>
+								<input
+									ref={fileInput}
+									type="file"
+									multiple
+									hidden
+									aria-label="Upload files"
+									onChange={(event) => {
+										const files = [...(event.target.files ?? [])];
+										event.target.value = "";
+										pointer.current = null;
+										void upload(files, dropPoint());
+									}}
+								/>
 							</Panel>
 						) : null}
 						{canEdit && tool === "draw" ? (
 							<DrawingLayer color={color} onStroke={onStroke} />
 						) : null}
+						{canEdit && tool === "arrow" ? (
+							<ArrowLayer color={color} onArrow={onArrow} />
+						) : null}
 					</ReactFlow>
+					{items.length === 0 ? (
+						<p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center text-ink-2 select-none">
+							{canEdit
+								? "Double-click to write a note, or drop images, sound, files, and links here."
+								: "Nothing is on this board yet."}
+						</p>
+					) : null}
 				</div>
 				{characterFrames.dialogs}
 			</CharacterFramesContext.Provider>

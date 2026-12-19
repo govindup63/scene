@@ -41,8 +41,8 @@ test("an owner invites a viewer by link, who can read the script and the board b
 	await addNote(owner.page, "A note from the owner");
 	await expect(owner.page.getByText("Saved")).toBeVisible();
 
-	// The owner makes a viewer link from the Members panel.
-	await owner.page.getByRole("button", { name: "Members" }).click();
+	// The owner makes a viewer link from the Share button (the members dialog).
+	await owner.page.getByRole("button", { name: "Share" }).click();
 	await owner.page.getByRole("button", { name: "Invite people" }).click();
 	await owner.page.getByLabel("Role", { exact: true }).selectOption("viewer");
 	await owner.page.getByRole("button", { name: "Create link" }).click();
@@ -132,7 +132,7 @@ test("an editor can write; once removed, their open script closes within seconds
 		.poll(() => scriptText(owner.page))
 		.toContain("Written by the co-writer.");
 
-	await owner.page.getByRole("button", { name: "Members" }).click();
+	await owner.page.getByRole("button", { name: "Share" }).click();
 	await owner.page.getByRole("button", { name: "Remove Cowriter" }).click();
 	const removedAt = Date.now();
 	await owner.page.getByRole("button", { name: "Remove", exact: true }).click();
@@ -148,7 +148,7 @@ test("the only owner cannot leave the project", async ({ browser }) => {
 	const owner = await signUp(browser, "Solo");
 	const projectId = await createProject(owner, "Alone");
 	await openScript(owner.page, projectId);
-	await owner.page.getByRole("button", { name: "Members" }).click();
+	await owner.page.getByRole("button", { name: "Share" }).click();
 	await owner.page.getByRole("button", { name: "Leave project" }).click();
 	await owner.page.getByRole("button", { name: "Leave", exact: true }).click();
 	await expect(owner.page.getByRole("dialog").getByRole("alert")).toBeVisible();

@@ -1,4 +1,5 @@
-// Per-browser preferences: the last board opened in each project, and each board's view.
+// Per-browser preferences: the last board opened in each project, each board's view, and whether
+// the board list is collapsed.
 // Storage can be unavailable (private windows, blocked cookies); the Desk then uses defaults.
 
 function read(key: string): string | null {
@@ -43,4 +44,14 @@ export function storedView(boardId: string): BoardViewMode {
 
 export function storeView(boardId: string, view: BoardViewMode) {
 	write(viewKey(boardId), view);
+}
+
+const railKey = "scene:desk:rail-collapsed";
+
+export function railCollapsed(): boolean {
+	return read(railKey) === "true";
+}
+
+export function storeRailCollapsed(collapsed: boolean) {
+	write(railKey, collapsed ? "true" : null);
 }

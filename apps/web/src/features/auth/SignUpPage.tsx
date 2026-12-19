@@ -1,9 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
-import { Button, ErrorText, Loading, TextField } from "../../components/ui";
+import { Button } from "../../components/Button";
+import { Field } from "../../components/Field";
+import { ErrorText } from "../../components/ui";
 import { signUp } from "../../lib/auth";
-import { AuthLayout } from "./AuthLayout";
+import { AuthLayout, AuthLoading, authLink, Notice } from "./AuthLayout";
 import { safeNext, useInstance, useSession } from "./session";
 
 export function SignUpPage() {
@@ -18,22 +20,19 @@ export function SignUpPage() {
 	const [pending, setPending] = useState(false);
 
 	if (session.status === "signed-in") return <Navigate to={next} replace />;
-	if (instance.isPending) return <Loading />;
+	if (instance.isPending) return <AuthLoading />;
 
 	const signInHref = `/sign-in${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`;
 
 	if (instance.data?.signupMode === "invite_only" && !inviteToken) {
 		return (
-			<AuthLayout title="Create an account">
-				<p className="text-ink-soft">
+			<AuthLayout title="Create an account" scene="NEW ACCOUNT">
+				<Notice>
 					This Scene is invite only. Ask someone who already uses it to send you
 					an invitation link, then open that link to create your account.
-				</p>
-				<p className="mt-8 text-sm">
-					<Link
-						to={signInHref}
-						className="text-accent underline underline-offset-2"
-					>
+				</Notice>
+				<p className="mt-6">
+					<Link to={signInHref} className={authLink}>
 						Sign in instead
 					</Link>
 				</p>
@@ -62,30 +61,43 @@ export function SignUpPage() {
 	}
 
 	return (
-		<AuthLayout title="Create an account">
-			{instance.data && !instance.data.hasUsers ? (
-				<p className="mb-6 rounded-md bg-accent-soft px-4 py-3 text-sm text-ink">
-					This is the first account on this Scene, so it will be the admin
-					account.
+		<AuthLayout
+			title="Create an account"
+			scene="NEW ACCOUNT"
+			footer={
+				<p>
+					Already have an account?{" "}
+					<Link to={signInHref} className={authLink}>
+						Sign in
+					</Link>
 				</p>
+			}
+		>
+			{instance.data && !instance.data.hasUsers ? (
+				<div className="mb-6">
+					<Notice>
+						This is the first account on this Scene, so it will be the admin
+						account.
+					</Notice>
+				</div>
 			) : null}
 			<ErrorText error={instance.error} />
 			<form onSubmit={submit} className="flex flex-col gap-5">
-				<TextField
+				<Field
 					label="Name"
 					name="name"
 					autoComplete="name"
 					required
 					maxLength={100}
 				/>
-				<TextField
+				<Field
 					label="Email"
 					name="email"
 					type="email"
 					autoComplete="email"
 					required
 				/>
-				<TextField
+				<Field
 					label="Password"
 					name="password"
 					type="password"
@@ -95,19 +107,15 @@ export function SignUpPage() {
 					hint="At least 8 characters."
 				/>
 				<ErrorText error={error} />
-				<Button type="submit" variant="primary" disabled={pending}>
+				<Button
+					type="submit"
+					variant="primary"
+					disabled={pending}
+					className="mt-1"
+				>
 					Create account
 				</Button>
 			</form>
-			<p className="mt-8 text-sm text-ink-soft">
-				Already have an account?{" "}
-				<Link
-					to={signInHref}
-					className="text-accent underline underline-offset-2"
-				>
-					Sign in
-				</Link>
-			</p>
 		</AuthLayout>
 	);
 }

@@ -1,16 +1,15 @@
 import { ROLES, type Role } from "@scene/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { UserMinus, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
 import { useNavigate } from "react-router";
+import { Avatar } from "../../components/Avatar";
+import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { IconButton } from "../../components/IconButton";
+import { Skeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toast";
-import {
-	Button,
-	ErrorText,
-	formatDate,
-	inputClass,
-	Loading,
-	Modal,
-} from "../../components/ui";
+import { Busy, ErrorText, formatDate } from "../../components/ui";
 import { api } from "../../lib/api";
 import type { Invitation, Member } from "../../lib/api-types";
 import { queryKeys } from "../../lib/query-keys";
@@ -29,24 +28,40 @@ export function MembersPanel({
 	const isOwner = can("manage-members");
 
 	return (
-		<Modal open={open} onOpenChange={onOpenChange} title="Members" wide>
+		<Dialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title="Members"
+			description={`People who can open ${project.name}.`}
+			size="lg"
+		>
 			{open ? (
-				<div className="flex flex-col gap-8">
-					<MemberList />
-					{isOwner ? (
-						<>
-							<div>
-								<Button variant="primary" onClick={() => setInviting(true)}>
+				<div className="flex flex-col gap-6">
+					<div className="flex flex-col gap-1">
+						<div className="flex h-8 items-center justify-between gap-4">
+							<h3 className="text-label text-ink-2">People</h3>
+							{isOwner ? (
+								<Button
+									variant="primary"
+									size="sm"
+									icon={<UserPlus size={16} strokeWidth={1.5} />}
+									onClick={() => setInviting(true)}
+								>
 									Invite people
 								</Button>
-							</div>
+							) : null}
+						</div>
+						<MemberList />
+					</div>
+					{isOwner ? (
+						<>
 							<PendingInvitations projectId={project.id} />
 							<InviteDialog open={inviting} onOpenChange={setInviting} />
 						</>
 					) : null}
 				</div>
 			) : null}
-		</Modal>
+		</Dialog>
 	);
 }
 
@@ -82,7 +97,7 @@ function MemberList() {
 			if (member.userId === userId) {
 				queryClient.removeQueries({ queryKey: queryKeys.project(project.id) });
 				queryClient.invalidateQueries({ queryKey: queryKeys.projects });
-				toast(`You left ${project.name}.`);
+				toast(`You left ${project.name}.`, "success");
 				navigate("/", { replace: true });
 				return;
 			}
@@ -92,25 +107,45 @@ function MemberList() {
 		},
 	});
 
-	if (members.isPending) return <Loading />;
+	if (members.isPending)
+		return (
+			<Busy label="Loading members" className="divide-y divide-rule">
+				{["w-24", "w-32", "w-20"].map((width) => (
+					<div key={width} className="flex items-center gap-3 py-3">
+						<Skeleton className="size-7 rounded-full" />
+						<div className="flex flex-1 flex-col gap-1.5">
+							<Skeleton className={`h-3.5 ${width}`} />
+							<Skeleton className="h-3 w-40" />
+						</div>
+						<Skeleton className="h-8 w-24" />
+					</div>
+				))}
+			</Busy>
+		);
 	if (members.isError) return <ErrorText error={members.error} />;
 
 	const isOwner = can("manage-members");
 
 	return (
 		<div className="flex flex-col gap-3">
-			<ul className="divide-y divide-rule border-y border-rule">
+			<ul className="divide-y divide-rule">
 				{members.data.map((member) => {
 					const isMe = member.userId === userId;
 					const label = `${member.name}${isMe ? " (you)" : ""}`;
 					return (
 						<li
 							key={member.userId}
-							className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
+							className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 py-2.5"
 						>
+							<Avatar id={member.userId} name={member.name} />
 							<div className="flex min-w-0 flex-1 flex-col">
-								<span className="text-ink">{label}</span>
-								<span className="truncate text-sm text-muted">
+								<span className="truncate text-strong text-ink">
+									{member.name}
+									{isMe ? (
+										<span className="font-normal text-muted"> (you)</span>
+									) : null}
+								</span>
+								<span className="truncate text-small text-muted">
 									{member.email}
 								</span>
 							</div>
@@ -122,7 +157,7 @@ function MemberList() {
 									onChange={(role) => changeRole.mutate({ member, role })}
 								/>
 							) : (
-								<span className="text-sm text-ink-soft capitalize">
+								<span className="px-2.5 text-label text-ink-2 capitalize">
 									{member.role}
 								</span>
 							)}
@@ -130,30 +165,34 @@ function MemberList() {
 								<span className="flex items-center gap-2">
 									<Button
 										variant="danger"
+										size="sm"
 										onClick={() => remove.mutate(member)}
 										disabled={remove.isPending}
 									>
 										{isMe ? "Leave" : "Remove"}
 									</Button>
-									<Button variant="quiet" onClick={() => setConfirming(null)}>
+									<Button
+										variant="ghost"
+										size="sm"
+										onClick={() => setConfirming(null)}
+									>
 										Cancel
 									</Button>
 								</span>
 							) : isMe ? (
 								<Button
-									variant="quiet"
+									variant="ghost"
+									size="sm"
 									onClick={() => setConfirming(member.userId)}
 								>
 									Leave project
 								</Button>
 							) : isOwner ? (
-								<Button
-									variant="quiet"
-									aria-label={`Remove ${member.name}`}
+								<IconButton
+									label={`Remove ${member.name}`}
+									icon={<UserMinus size={16} strokeWidth={1.5} />}
 									onClick={() => setConfirming(member.userId)}
-								>
-									Remove
-								</Button>
+								/>
 							) : null}
 						</li>
 					);
@@ -186,7 +225,7 @@ function RoleSelect({
 				value={value}
 				disabled={disabled}
 				onChange={(event) => onChange(event.target.value as Role)}
-				className={`${inputClass} w-auto py-1.5 text-sm capitalize`}
+				className="field-control w-auto capitalize"
 			>
 				{[...ROLES].reverse().map((role) => (
 					<option key={role} value={role}>
@@ -215,33 +254,41 @@ function PendingInvitations({ projectId }: { projectId: string }) {
 	});
 
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-3">
-			<h3 id={headingId} className="text-lg">
+		<section
+			aria-labelledby={headingId}
+			className="flex flex-col gap-1 rounded-card bg-surface px-4 pt-3 pb-2"
+		>
+			<h3 id={headingId} className="text-label text-ink-2">
 				Pending invitations
 			</h3>
-			{invitations.isPending ? <Loading /> : null}
+			{invitations.isPending ? (
+				<Busy label="Loading invitations" className="py-2">
+					<Skeleton className="h-4 w-48" />
+				</Busy>
+			) : null}
 			<ErrorText error={invitations.error ?? revoke.error} />
 			{invitations.data?.length === 0 ? (
-				<p className="text-sm text-muted">No pending invitations.</p>
+				<p className="py-2 text-small text-muted">
+					None. Links you create appear here until they are used.
+				</p>
 			) : null}
 			{invitations.data?.length ? (
-				<ul className="divide-y divide-rule border-y border-rule">
+				<ul className="divide-y divide-rule">
 					{invitations.data.map((invitation) => (
 						<li
 							key={invitation.id}
-							className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"
+							className="flex items-center gap-3 py-2 text-ink-2"
 						>
-							<div className="flex min-w-0 flex-1 flex-col">
-								<span className="truncate text-ink">
-									{invitation.email ?? "Anyone with the link"}
-								</span>
-								<span className="text-sm text-muted">
-									<span className="capitalize">{invitation.role}</span>, expires{" "}
-									{formatDate(invitation.expiresAt)}
-								</span>
-							</div>
+							<span className="min-w-0 flex-1 truncate">
+								{invitation.email ?? "Anyone with the link"}
+							</span>
+							<span className="shrink-0 text-small text-muted">
+								<span className="capitalize">{invitation.role}</span>, expires{" "}
+								{formatDate(invitation.expiresAt)}
+							</span>
 							<Button
-								variant="quiet"
+								variant="ghost"
+								size="sm"
 								aria-label={`Revoke invitation for ${invitation.email ?? `link (${invitation.role})`}`}
 								disabled={revoke.isPending}
 								onClick={() => revoke.mutate(invitation)}

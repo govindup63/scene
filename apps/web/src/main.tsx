@@ -5,6 +5,13 @@ import { BrowserRouter } from "react-router";
 import { isApiError } from "./lib/api";
 import { Providers } from "./providers";
 import { AppRoutes } from "./router";
+import "@fontsource/courier-prime/400.css";
+import "@fontsource/courier-prime/400-italic.css";
+import "@fontsource/courier-prime/700.css";
+import "@fontsource/courier-prime/700-italic.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
 import "./styles/app.css";
 
 const queryClient = new QueryClient({

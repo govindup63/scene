@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import { useDesk } from "../context";
 import type { LinkDeskItem } from "../store";
-import { cardClass, frameClass, ItemResizer } from "./ItemResizer";
+import { cardBody, cardClass, frameClass, ItemResizer } from "./ItemResizer";
 import type { DeskNodeProps } from "./types";
 
 // The title is kept locally while typing and written once on Enter or blur.
@@ -17,7 +17,7 @@ export function LinkTitle({
 	const { store, canEdit } = useDesk();
 	const [draft, setDraft] = useState<string | null>(null);
 	if (!canEdit) {
-		return <p className={`truncate font-medium ${className}`}>{item.title}</p>;
+		return <p className={`truncate text-label ${className}`}>{item.title}</p>;
 	}
 	function commit() {
 		if (draft === null) return;
@@ -39,7 +39,7 @@ export function LinkTitle({
 					event.currentTarget.blur();
 				}
 			}}
-			className={`w-full truncate bg-transparent font-medium outline-none ${editable ? "nodrag nopan" : "pointer-events-none"} ${className}`}
+			className={`w-full truncate bg-transparent text-label text-ink outline-none ${editable ? "nodrag nopan" : "pointer-events-none"} ${className}`}
 		/>
 	);
 }
@@ -50,7 +50,7 @@ export function LinkAddress({ url }: { url: string }) {
 			href={url}
 			target="_blank"
 			rel="noopener noreferrer"
-			className="nodrag nopan block truncate text-sm text-accent underline underline-offset-2"
+			className="nodrag nopan block truncate text-small text-ink-2 underline underline-offset-2"
 		>
 			{url}
 		</a>
@@ -68,7 +68,7 @@ export const LinkNode = memo(function LinkNode({
 		<>
 			<ItemResizer id={id} selected={selected} minWidth={160} minHeight={64} />
 			<div
-				className={`${cardClass} ${frameClass(selected)} flex flex-col justify-center gap-1 px-3 py-2`}
+				className={`${cardClass} ${frameClass(selected)} ${cardBody} flex flex-col justify-center gap-1`}
 			>
 				<LinkTitle item={item} editable={selected} />
 				<LinkAddress url={item.url} />

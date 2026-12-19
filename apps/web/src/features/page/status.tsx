@@ -1,4 +1,5 @@
-import { Button } from "../../components/ui";
+import { CircleAlert, CloudOff } from "lucide-react";
+import { Button } from "../../components/Button";
 import type { SyncStatus } from "../../lib/collab";
 
 const LABELS: Record<SyncStatus, string> = {
@@ -10,8 +11,8 @@ const LABELS: Record<SyncStatus, string> = {
 };
 
 const DOTS: Record<SyncStatus, string> = {
-	saved: "bg-emerald-600",
-	saving: "bg-amber-500",
+	saved: "bg-ok",
+	saving: "bg-rev-goldenrod",
 	offline: "bg-muted",
 	connecting: "bg-muted",
 	denied: "bg-danger",
@@ -39,8 +40,14 @@ export function ConnectionNotice({
 		return (
 			<div
 				role="alert"
-				className="border-b border-rule bg-accent-soft px-6 py-2 text-center text-sm text-ink"
+				className="flex shrink-0 items-center justify-center gap-2 border-b border-rule bg-surface px-6 py-2 text-small text-ink"
 			>
+				<CloudOff
+					aria-hidden
+					size={16}
+					strokeWidth={1.5}
+					className="shrink-0 text-ink-2"
+				/>
 				You are offline. Keep writing: your changes are kept on this device and
 				sent when the connection returns.
 			</div>
@@ -50,13 +57,19 @@ export function ConnectionNotice({
 		return (
 			<div
 				role="alert"
-				className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-danger/40 bg-accent-soft px-6 py-3 text-sm text-ink"
+				className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-danger bg-surface px-6 py-2 text-small text-ink"
 			>
-				<span>
+				<span className="inline-flex items-center gap-2">
+					<CircleAlert
+						aria-hidden
+						size={16}
+						strokeWidth={1.5}
+						className="shrink-0 text-danger"
+					/>
 					{deniedReason ?? "You no longer have access to this script."} Changes
 					made here are not being sent.
 				</span>
-				<Button variant="secondary" onClick={onDownload}>
+				<Button variant="secondary" size="sm" onClick={onDownload}>
 					Download my copy (Fountain)
 				</Button>
 			</div>

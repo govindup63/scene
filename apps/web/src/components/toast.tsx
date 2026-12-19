@@ -1,4 +1,5 @@
 import * as Toast from "@radix-ui/react-toast";
+import { CircleAlert, CircleCheck, X } from "lucide-react";
 import {
 	createContext,
 	type ReactNode,
@@ -6,19 +7,32 @@ import {
 	useContext,
 	useState,
 } from "react";
+import { IconButton } from "./IconButton";
 
-const ToastContext = createContext<(message: string) => void>(() => {});
+// A plain notice has no icon; success and errors are marked so they read at a glance.
+export type ToastTone = "info" | "success" | "error";
+
+type Show = (message: string, tone?: ToastTone) => void;
+
+const ToastContext = createContext<Show>(() => {});
 
 export function useToast() {
 	return useContext(ToastContext);
 }
 
+const icons = {
+	success: <CircleCheck size={16} strokeWidth={1.5} className="text-ok" />,
+	error: <CircleAlert size={16} strokeWidth={1.5} className="text-danger" />,
+};
+
 export function ToastProvider({ children }: { children: ReactNode }) {
-	const [toasts, setToasts] = useState<{ id: number; message: string }[]>([]);
-	const show = useCallback((message: string) => {
+	const [toasts, setToasts] = useState<
+		{ id: number; message: string; tone: ToastTone }[]
+	>([]);
+	const show = useCallback<Show>((message, tone = "info") => {
 		setToasts((current) => [
 			...current,
-			{ id: Date.now() + Math.random(), message },
+			{ id: Date.now() + Math.random(), message, tone },
 		]);
 	}, []);
 	return (
@@ -27,24 +41,34 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 			{toasts.map((toast) => (
 				<Toast.Root
 					key={toast.id}
+					type={toast.tone === "error" ? "foreground" : "background"}
+					data-tone={toast.tone}
 					onOpenChange={(open) => {
 						if (!open)
 							setToasts((current) => current.filter((t) => t.id !== toast.id));
 					}}
-					className="flex items-start gap-4 rounded-md border border-rule bg-sheet px-4 py-3 text-sm text-ink shadow-md"
+					className="layer-raised flex animate-enter items-start gap-2.5 py-2.5 pr-2 pl-3.5 data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x) data-[swipe=cancel]:translate-x-0 data-[swipe=cancel]:transition-transform data-[swipe=cancel]:duration-menu"
 				>
-					<Toast.Description className="flex-1">
+					{toast.tone === "info" ? null : (
+						<span aria-hidden className="flex h-7 items-center">
+							{icons[toast.tone]}
+						</span>
+					)}
+					<Toast.Description className="flex-1 py-1 text-body">
 						{toast.message}
 					</Toast.Description>
-					<Toast.Close
-						aria-label="Dismiss"
-						className="text-muted hover:text-ink"
-					>
-						×
+					<Toast.Close asChild>
+						<IconButton
+							label="Dismiss"
+							shortcut="Escape"
+							size="sm"
+							tooltipSide="top"
+							icon={<X size={16} strokeWidth={1.5} />}
+						/>
 					</Toast.Close>
 				</Toast.Root>
 			))}
-			<Toast.Viewport className="fixed right-4 bottom-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2" />
+			<Toast.Viewport className="fixed right-4 bottom-4 z-toast m-0 flex w-96 max-w-[calc(100vw-2rem)] list-none flex-col gap-2 p-0 outline-none" />
 		</Toast.Provider>
 	);
 }

@@ -177,6 +177,10 @@ and confirm the edit appears on the board and everything survives a reload.
    house", **Then** all three are listed and each keeps its own contents.
 9. **Given** a board, **When** the writer pans and zooms, **Then** the surface extends in every
    direction with no visible edge.
+10. **Given** two items on a board, **When** the writer picks the arrow tool and drags from one
+    item to the other, **Then** an arrow joins them and stays joined when either item is moved.
+11. **Given** a board, **When** the writer drags the arrow tool across empty board, **Then** a
+    free arrow is left exactly where it was drawn.
 
 ---
 
@@ -344,6 +348,19 @@ every uploaded file.
 - **FR-034**: Every board MUST offer a document view that presents the same items as a readable
   page, and text edits in either view MUST appear in the other.
 - **FR-035**: Uploaded files MUST be readable only by members of the project they belong to.
+- **FR-046**: Writers MUST be able to draw arrows on a board. An arrow end dropped on an item
+  attaches to it and follows it when it moves; an arrow end dropped on empty board stays where it
+  was put. Either end can be attached or free.
+- **FR-048**: An audio item MUST show the sound as a waveform with the played part marked, the
+  current time, and the total time. Writers MUST be able to play and pause, click anywhere on
+  the waveform to jump there, drag along it to scrub, and see the time under the pointer while
+  hovering. All of this MUST work from the keyboard as well.
+- **FR-049**: Each person MUST be able to choose a light theme, a dark theme, or to follow their
+  system setting. The choice MUST be remembered on that device and applied before the page first
+  paints.
+- **FR-047**: Writers MUST be able to select an arrow, move either end (attaching or detaching
+  it), change its colour, and delete it. Deleting an item an arrow is attached to leaves the arrow
+  in place with that end free.
 
 **Characters**
 

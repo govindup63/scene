@@ -5,7 +5,7 @@ import { type BoardStore, DEFAULT_SIZE, type FileItemType } from "./store";
 
 type Point = { x: number; y: number };
 
-const CASCADE = 32;
+const GAP = 24;
 const MAX_IMAGE_SIDE = 360;
 
 export function itemTypeForMime(mime: string): FileItemType {
@@ -77,14 +77,19 @@ export interface IngestDeps {
 	measureImage?: (file: File) => Promise<{ width: number; height: number }>;
 }
 
-// Uploads files one after another and places each item where it was dropped, cascading when
-// several arrive at once. A failed upload leaves nothing on the board.
+// Uploads files one after another and lays the items out from where they were dropped: in a
+// row, wrapping into a roughly square grid when several arrive at once, each row as tall as its
+// tallest item. A failed upload leaves nothing on the board and no gap.
 export async function ingestFiles(
 	files: File[],
 	at: Point,
 	{ store, upload, onTooLarge, onError, measureImage = imageSize }: IngestDeps,
 ) {
+	const columns = Math.ceil(Math.sqrt(files.length));
 	let placed = 0;
+	let x = at.x;
+	let y = at.y;
+	let rowHeight = 0;
 	for (const file of files) {
 		let result: UploadedFile;
 		try {
@@ -101,20 +106,26 @@ export async function ingestFiles(
 			continue;
 		}
 		const type = itemTypeForMime(result.mime);
-		const offset = placed * CASCADE;
 		let size = DEFAULT_SIZE[type];
 		if (type === "image") {
 			size = fitImage(await measureImage(file).catch(() => null));
 		}
+		if (placed > 0 && placed % columns === 0) {
+			x = at.x;
+			y += rowHeight + GAP;
+			rowHeight = 0;
+		}
 		store.add({
 			type,
-			x: at.x + offset,
-			y: at.y + offset,
+			x,
+			y,
 			...size,
 			fileId: result.id,
 			fileName: result.name,
 			mime: result.mime,
 		});
+		x += size.w + GAP;
+		rowHeight = Math.max(rowHeight, size.h);
 		placed++;
 	}
 }

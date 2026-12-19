@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button, ErrorText, Modal, TextField } from "../../components/ui";
+import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { Field } from "../../components/Field";
+import { ErrorText } from "../../components/ui";
 import { api } from "../../lib/api";
 import type { ProjectFormat } from "../../lib/api-types";
 import { queryKeys } from "../../lib/query-keys";
@@ -42,9 +45,14 @@ export function CreateProjectDialog({
 	}
 
 	return (
-		<Modal open={open} onOpenChange={changeOpen} title="New project">
+		<Dialog
+			open={open}
+			onOpenChange={changeOpen}
+			title="New project"
+			description="The format sets the page layout. You can change it later."
+		>
 			<form onSubmit={submit} className="flex flex-col gap-5">
-				<TextField
+				<Field
 					label="Name"
 					value={name}
 					onChange={(event) => setName(event.target.value)}
@@ -55,7 +63,7 @@ export function CreateProjectDialog({
 				<FormatPicker name="format" value={format} onChange={setFormat} />
 				<ErrorText error={create.error} />
 				<div className="flex justify-end gap-2">
-					<Button variant="quiet" onClick={() => changeOpen(false)}>
+					<Button variant="ghost" onClick={() => changeOpen(false)}>
 						Cancel
 					</Button>
 					<Button
@@ -67,6 +75,6 @@ export function CreateProjectDialog({
 					</Button>
 				</div>
 			</form>
-		</Modal>
+		</Dialog>
 	);
 }

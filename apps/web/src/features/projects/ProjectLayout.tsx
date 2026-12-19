@@ -1,18 +1,30 @@
 import { can } from "@scene/shared";
+import { UserPlus } from "lucide-react";
 import { useState } from "react";
-import { Link, NavLink, Outlet, useParams } from "react-router";
+import { Link, Outlet, useParams } from "react-router";
+import { Button } from "../../components/Button";
 import { NotFound } from "../../components/NotFound";
-import { Button, ErrorText, Loading } from "../../components/ui";
+import { SegmentedLinks } from "../../components/Segmented";
+import { Skeleton } from "../../components/Skeleton";
+import { CrumbSeparator, TopBar } from "../../components/TopBar";
+import { Busy, ErrorText } from "../../components/ui";
 import { isApiError } from "../../lib/api";
 import { useSession } from "../auth/session";
-import { formatLabel } from "./formats";
 import { ExportSlot, PresenceSlot } from "./HeaderSlots";
 import { MembersPanel } from "./MembersPanel";
 import { ProjectProvider } from "./ProjectContext";
+import { ProjectMenu } from "./ProjectMenu";
 import { useProjectQuery } from "./useProjectRole";
 
-const tabClass = ({ isActive }: { isActive: boolean }) =>
-	`border-b-2 px-1 pb-2.5 text-sm ${isActive ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"}`;
+function ProjectsCrumb() {
+	return (
+		<li>
+			<Link to="/" className="rounded-control px-1 text-ink-2 hover:text-ink">
+				Projects
+			</Link>
+		</li>
+	);
+}
 
 export function ProjectLayout() {
 	const projectId = useParams().projectId ?? "";
@@ -20,59 +32,82 @@ export function ProjectLayout() {
 	const query = useProjectQuery(projectId);
 	const [membersOpen, setMembersOpen] = useState(false);
 
-	if (query.isPending) return <Loading />;
-	if (isApiError(query.error, "not_found")) return <NotFound />;
-	if (query.isError) {
+	if (query.isPending || query.isError || session.status !== "signed-in") {
+		let body = <Busy label="Loading project" className="flex-1" />;
+		if (isApiError(query.error, "not_found")) body = <NotFound />;
+		else if (query.isError)
+			body = (
+				<main className="mx-auto max-w-md px-6 py-24">
+					<ErrorText error={query.error} />
+				</main>
+			);
 		return (
-			<main className="mx-auto max-w-md px-6 py-24">
-				<ErrorText error={query.error} />
-			</main>
+			<>
+				<TopBar
+					crumbs={
+						<>
+							<ProjectsCrumb />
+							{query.isPending ? (
+								<>
+									<CrumbSeparator />
+									<li aria-hidden>
+										<Skeleton className="h-4 w-28" />
+									</li>
+								</>
+							) : null}
+						</>
+					}
+				/>
+				{body}
+			</>
 		);
 	}
-	if (session.status !== "signed-in") return <Loading />;
 
 	const { project, role } = query.data;
 
 	return (
 		<ProjectProvider project={project} role={role} userId={session.me.id}>
-			<header className="border-b border-rule">
-				<div className="mx-auto flex max-w-6xl flex-wrap items-end gap-x-8 gap-y-3 px-6 pt-6">
-					<div className="flex min-w-0 flex-col gap-1 pb-3">
-						<div className="flex items-center gap-3 text-xs text-muted">
-							<span>{formatLabel(project.format)}</span>
+			<TopBar
+				crumbs={
+					<>
+						<ProjectsCrumb />
+						<CrumbSeparator />
+						<li className="flex min-w-0 items-center gap-2">
+							<ProjectMenu />
 							{can(role, "edit") ? null : (
-								<span className="rounded-full border border-rule px-2 py-0.5 text-ink-soft">
+								<span className="shrink-0 rounded-control border border-rule px-1.5 text-small text-ink-2">
 									Read only
 								</span>
 							)}
-						</div>
-						<h1 className="truncate text-3xl">{project.name}</h1>
-					</div>
-					<nav aria-label="Project" className="flex gap-6 self-end">
-						<NavLink to="script" className={tabClass}>
-							Script
-						</NavLink>
-						<NavLink to="desk" className={tabClass}>
-							Desk
-						</NavLink>
-					</nav>
-					<div className="ml-auto flex items-center gap-2 pb-3">
+						</li>
+					</>
+				}
+				center={
+					<SegmentedLinks
+						label="Project"
+						items={[
+							{ to: `/p/${project.id}/script`, label: "Script" },
+							{ to: `/p/${project.id}/desk`, label: "Desk" },
+						]}
+					/>
+				}
+				actions={
+					<>
 						<PresenceSlot />
-						<ExportSlot />
-						<Button variant="quiet" onClick={() => setMembersOpen(true)}>
-							Members
+						{/* Secondary, not solid ink: nothing in the bar should outweigh the page. */}
+						<Button
+							variant="secondary"
+							size="sm"
+							className="mx-1"
+							icon={<UserPlus size={16} strokeWidth={1.5} />}
+							onClick={() => setMembersOpen(true)}
+						>
+							Share
 						</Button>
-						{can(role, "rename-project") ? (
-							<Link
-								to="settings"
-								className="rounded-md px-3.5 py-2 text-sm font-medium text-ink-soft hover:text-ink"
-							>
-								Settings
-							</Link>
-						) : null}
-					</div>
-				</div>
-			</header>
+						<ExportSlot />
+					</>
+				}
+			/>
 			<main className="flex flex-1 flex-col">
 				<Outlet />
 			</main>

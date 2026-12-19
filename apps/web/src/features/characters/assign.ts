@@ -79,7 +79,7 @@ export function planLayout(
 		.filter(isFrame)
 		.map((frame) => ({ ...frame, ...(placed.get(frame.id) as Rect) }));
 	for (const item of items) {
-		if (isFrame(item)) continue;
+		if (isFrame(item) || item.type === "arrow") continue;
 		// Items carried with their frame keep their owner; other items are judged again when
 		// they moved themselves, or when a frame changed size around them.
 		const carried = plan.has(item.id) && !explicit.has(item.id);

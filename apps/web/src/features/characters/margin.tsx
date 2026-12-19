@@ -1,11 +1,22 @@
 import { boardDocName } from "@scene/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { X } from "lucide-react";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { Link } from "react-router";
+import { Button } from "../../components/Button";
+import { IconButton } from "../../components/IconButton";
+import { Skeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toast";
-import { Button, errorMessage } from "../../components/ui";
+import { Busy, errorMessage } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useCollabDoc } from "../../lib/collab";
+import { isShortcut } from "../../lib/keys";
 import { queryKeys } from "../../lib/query-keys";
 import {
 	type BoardStore,
@@ -14,16 +25,11 @@ import {
 	useBoardItems,
 } from "../desk/store";
 import { useSceneCharacters } from "../page/context";
+import { MARGIN_SHORTCUT } from "../page/shortcuts";
 import { useProject } from "../projects/ProjectContext";
 import { placeFrame } from "./frame";
 import { useCharacters } from "./queries";
 import { displayName, type MarginEntry, marginEntries } from "./summary";
-
-const isMac =
-	typeof navigator !== "undefined" &&
-	/Mac|iP(hone|[oa]d)/.test(navigator.platform);
-
-export const MARGIN_SHORTCUT = isMac ? "⌘\\" : "Ctrl+\\";
 
 const marginKey = (projectId: string) => `scene:page:margin:${projectId}`;
 
@@ -55,7 +61,7 @@ export function useMarginOpen(projectId: string): [boolean, () => void] {
 	}, [projectId]);
 	useEffect(() => {
 		function onKeyDown(event: KeyboardEvent) {
-			if ((event.metaKey || event.ctrlKey) && event.key === "\\") {
+			if (isShortcut(event, MARGIN_SHORTCUT)) {
 				event.preventDefault();
 				toggle();
 			}
@@ -108,28 +114,28 @@ export function MarginList({
 }) {
 	if (entries.length === 0) {
 		return (
-			<p className="px-4 text-sm text-muted">
+			<p className="px-4 py-4 text-body text-muted">
 				Nobody speaks in this scene yet.
 			</p>
 		);
 	}
 	return (
-		<div className="flex flex-col divide-y divide-rule">
+		<div className="flex flex-col">
 			{entries.map((entry) => (
 				<section
 					key={entry.name}
 					aria-label={entry.name}
-					className="flex flex-col gap-2 px-4 py-4"
+					className="flex flex-col gap-3 border-t border-rule px-4 py-4 first:border-t-0"
 				>
 					<div className="flex items-baseline justify-between gap-2">
-						<h3 className="truncate font-mono text-sm font-semibold">
+						<h3 className="truncate font-script text-body font-bold text-ink">
 							{entry.name}
 						</h3>
 						{entry.boardId ? (
 							<Link
 								to={`/p/${projectId}/desk/${entry.boardId}${entry.frameId ? `?focus=${entry.frameId}` : ""}`}
 								aria-label={`Open ${entry.name} on the Desk`}
-								className="shrink-0 text-xs text-accent hover:underline"
+								className="shrink-0 rounded-control text-small text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink hover:decoration-ink"
 							>
 								On the Desk
 							</Link>
@@ -139,10 +145,11 @@ export function MarginList({
 						<CharacterNotes entry={entry} />
 					) : (
 						<div className="flex flex-col items-start gap-2">
-							<p className="text-sm text-muted">Not a character yet.</p>
+							<p className="text-small text-muted">Not a character yet.</p>
 							{canEdit ? (
 								<Button
-									className="px-2.5 py-1 text-xs"
+									variant="secondary"
+									size="sm"
 									disabled={creating !== null}
 									onClick={() => onCreate(entry.name)}
 								>
@@ -158,42 +165,54 @@ export function MarginList({
 }
 
 function CharacterNotes({ entry }: { entry: MarginEntry }) {
-	if (entry.loading) return <p className="text-sm text-muted">Loading…</p>;
+	if (entry.loading) {
+		return (
+			<Busy label="Loading notes" className="flex flex-col gap-2">
+				<Skeleton className="h-9" />
+				<Skeleton className="h-9 w-3/4" />
+			</Busy>
+		);
+	}
 	if (!entry.boardId)
-		return <p className="text-sm text-muted">Not on any board.</p>;
+		return <p className="text-small text-muted">Not on any board.</p>;
 	if (entry.notes.length === 0 && entry.images.length === 0) {
 		return (
-			<p className="text-sm text-muted">
+			<p className="text-small text-muted">
 				No notes or images in their frame yet.
 			</p>
 		);
 	}
 	return (
 		<>
-			{entry.notes.map((note, index) => (
-				<p
-					// Notes have no identity of their own here and are only read.
-					// biome-ignore lint/suspicious/noArrayIndexKey: see above
-					key={index}
-					className="whitespace-pre-wrap text-sm leading-relaxed text-ink-soft"
-				>
-					{note}
-				</p>
-			))}
+			{entry.notes.length > 0 ? (
+				<ul className="flex flex-col gap-2">
+					{entry.notes.map((note, index) => (
+						<li
+							// Notes have no identity of their own here and are only read.
+							// biome-ignore lint/suspicious/noArrayIndexKey: see above
+							key={index}
+							className="rounded-control border border-rule border-t-2 border-t-rule-strong bg-raised px-3 py-2 text-small whitespace-pre-wrap text-ink-2"
+						>
+							{note}
+						</li>
+					))}
+				</ul>
+			) : null}
 			{entry.images.length > 0 ? (
-				<div className="grid grid-cols-3 gap-1.5">
+				<div className="flex flex-wrap gap-2">
 					{entry.images.map((image) => (
 						<a
 							key={image.id}
 							href={api.files.url(image.fileId)}
 							target="_blank"
 							rel="noreferrer"
+							className="rounded-control"
 						>
 							<img
 								src={api.files.url(image.fileId)}
 								alt={image.fileName}
 								loading="lazy"
-								className="aspect-square w-full rounded border border-rule object-cover"
+								className="size-14 rounded-control border border-rule object-cover"
 							/>
 						</a>
 					))}
@@ -203,10 +222,57 @@ function CharacterNotes({ entry }: { entry: MarginEntry }) {
 	);
 }
 
+// The margin's frame: beside the page, or over the canvas as a drawer on narrow windows.
+export function MarginPanel({
+	drawer,
+	onClose,
+	children,
+}: {
+	drawer: boolean;
+	onClose: () => void;
+	children: ReactNode;
+}) {
+	useEffect(() => {
+		if (!drawer) return;
+		function onKeyDown(event: KeyboardEvent) {
+			if (event.key === "Escape" && !event.defaultPrevented) onClose();
+		}
+		document.addEventListener("keydown", onKeyDown);
+		return () => document.removeEventListener("keydown", onKeyDown);
+	}, [drawer, onClose]);
+	return (
+		<aside
+			aria-label="Margin"
+			data-drawer={drawer}
+			className={`flex w-72 shrink-0 animate-panel-in flex-col overflow-y-auto border-l border-rule bg-surface ${drawer ? "absolute inset-y-0 right-0 z-floating shadow-overlay" : ""}`}
+		>
+			<div className="flex h-11 shrink-0 items-center justify-between border-b border-rule pr-2 pl-4">
+				<h2 className="text-label text-ink">In this scene</h2>
+				{drawer ? (
+					<IconButton
+						label="Close margin"
+						shortcut="Escape"
+						size="sm"
+						icon={<X size={16} strokeWidth={1.5} />}
+						onClick={onClose}
+					/>
+				) : null}
+			</div>
+			{children}
+		</aside>
+	);
+}
+
 const NEW_BOARD_NAME = "Characters";
 
 // The characters who speak in the scene holding the cursor, with what the Desk knows about them.
-export function Margin() {
+export function Margin({
+	drawer,
+	onClose,
+}: {
+	drawer: boolean;
+	onClose: () => void;
+}) {
 	const { project, canEdit } = useProject();
 	const projectId = project.id;
 	const names = useSceneCharacters();
@@ -288,20 +354,14 @@ export function Margin() {
 				queryKey: queryKeys.characters(projectId),
 			});
 		} catch (error) {
-			toast(errorMessage(error));
+			toast(errorMessage(error), "error");
 		} finally {
 			setCreating(null);
 		}
 	}
 
 	return (
-		<aside
-			aria-label="Margin"
-			className="sticky top-0 max-h-screen w-72 shrink-0 overflow-y-auto border-l border-rule py-4"
-		>
-			<h2 className="px-4 pb-2 font-sans text-xs font-semibold tracking-wide text-muted uppercase">
-				In this scene
-			</h2>
+		<MarginPanel drawer={drawer} onClose={onClose}>
 			{boardIds.map((boardId) => (
 				<BoardReader key={boardId} boardId={boardId} onRead={onRead} />
 			))}
@@ -312,6 +372,6 @@ export function Margin() {
 				creating={creating}
 				onCreate={(name) => void create(name)}
 			/>
-		</aside>
+		</MarginPanel>
 	);
 }

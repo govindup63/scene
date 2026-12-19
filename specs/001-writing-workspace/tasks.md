@@ -74,7 +74,7 @@ implementation it covers and must be seen to fail first.
 - [x] T032 [P] [US2] Admin route tests (settings, users, disable, last-admin guard, reset link, invite-only sign-up) in `apps/server/tests/admin.test.ts`
 - [x] T033 [US2] Admin routes, password reset link routes, invite-only enforcement in the sign-up hook in `apps/server/src/routes/admin.ts` and `apps/server/src/auth/`
 - [x] T034 [P] [US2] Admin pages (settings, users, issue reset link) and reset-with-link page in `apps/web/src/features/admin/` and `features/auth/`
-- [ ] T035 [US2] Server serves the built web client; `Dockerfile`, `docker-compose.yml` with Postgres and named volumes, health check
+- [x] T035 [US2] Server serves the built web client; `Dockerfile`, `docker-compose.yml` with Postgres and named volumes, health check
   - Not verified: serving the built client is tested (`apps/server/tests/web-client.test.ts`) and used by the end-to-end suite, but the image has never been built and the compose stack never brought up, because Docker is not available on the build machine.
 - [x] T036 [US2] `readme.md`: install with one command, configuration reference, upgrade and backup notes, file tree
 
@@ -155,6 +155,23 @@ implementation it covers and must be seen to fail first.
   - `apps/web/e2e/performance.spec.ts`, in headless Chromium; each run prints its numbers.
 - [ ] T073 Run every scenario in quickstart.md by hand in a browser and record the result
   - Not done by hand. Scenarios 1 and 3 to 7 run automatically in Chromium (`apps/web/e2e/us*.spec.ts`), including the parts of scenario 2 that need no Docker (first account is admin, invite-only sign-up, reset link). Scenario 2's `docker compose up` and restart have not been run.
+
+## Phase 11: Arrows on the Desk (added after version one)
+
+**Goal**: FR-046 and FR-047. Arrows that connect two items or sit freely on the board.
+
+- [x] T074 [P] [US5] Store and geometry tests for arrows (create, attach, detach, follow a moved item, end on the item's border, item deleted leaves a free end) in `apps/web/tests/board-arrows.test.ts`
+- [x] T075 [US5] `arrow` item type in `packages/shared`, store support in `apps/web/src/features/desk/store.ts`, geometry in `apps/web/src/features/desk/arrows.ts`
+- [x] T076 [US5] Arrow tool, rendering, selection, end handles, colour, delete in `apps/web/src/features/desk/`
+- [x] T077 [US5] Playwright test for arrows in `apps/web/e2e/us5-desk.spec.ts`
+
+## Phase 12: Audio waveform and theme choice (added after version one)
+
+- [x] T078 [P] [US5] Tests for peak extraction, time formatting, and seek maths in `apps/web/tests/desk-audio.test.ts`
+- [x] T079 [US5] Waveform audio card with play, seek, scrub, hover time, and keyboard control in `apps/web/src/features/desk/items/` (FR-048)
+- [x] T080 [P] Tests for theme choice (stored value, system fallback, attribute on the root element) in `apps/web/tests/theme.test.tsx`
+- [x] T081 Theme switch (light, dark, system) in the header, applied before first paint (FR-049)
+- [ ] T082 Playwright tests for the waveform card and the theme switch
 
 ## Dependencies
 

@@ -8,7 +8,7 @@ import {
 	ProjectProvider,
 	useProject,
 } from "../src/features/projects/ProjectContext";
-import { mockFetch, signedIn } from "./helpers";
+import { hang, mockFetch, signedIn } from "./helpers";
 import { currentLocation, renderAt } from "./render";
 
 const monsoon = {
@@ -59,6 +59,61 @@ describe("project list and create", () => {
 		);
 		expect(screen.getByRole("link", { name: /Radio Hour/ })).toHaveTextContent(
 			/viewer/i,
+		);
+	});
+
+	it("says when each project was last edited, with the exact time on hover", async () => {
+		const updatedAt = new Date(Date.now() - 12 * 60_000).toISOString();
+		mockFetch({
+			...signedIn,
+			"GET /api/projects": {
+				body: {
+					projects: [
+						{
+							id: "p1",
+							name: "Monsoon",
+							format: "tv",
+							role: "owner",
+							updatedAt,
+						},
+					],
+				},
+			},
+		});
+		renderAt("/");
+		const link = await screen.findByRole("link", { name: /Monsoon/ });
+		const time = within(link).getByText("12 minutes ago");
+		expect(time.tagName).toBe("TIME");
+		expect(time).toHaveAttribute("dateTime", updatedAt);
+		await userEvent.setup().hover(time);
+		expect(
+			await screen.findByRole("tooltip", { name: /\d{4}/ }),
+		).toBeInTheDocument();
+		expect(within(link).getByText("Monsoon")).toHaveClass("text-strong");
+		expect(screen.getAllByRole("button", { name: "New project" })).toHaveLength(
+			1,
+		);
+	});
+
+	it("shows still rows while the list loads, not loading text", async () => {
+		mockFetch(signedIn);
+		hang("/api/projects");
+		renderAt("/");
+		const status = await screen.findByRole("status", {
+			name: "Loading projects",
+		});
+		expect(
+			status.querySelectorAll("[aria-hidden='true']").length,
+		).toBeGreaterThan(2);
+		expect(screen.queryByText(/Loading…/)).not.toBeInTheDocument();
+	});
+
+	it("offers one action on a first visit", async () => {
+		mockFetch({ ...signedIn, "GET /api/projects": { body: { projects: [] } } });
+		renderAt("/");
+		expect(await screen.findByText(/first script/i)).toBeInTheDocument();
+		expect(screen.getAllByRole("button", { name: "New project" })).toHaveLength(
+			1,
 		);
 	});
 
@@ -166,9 +221,43 @@ describe("project layout", () => {
 			"aria-current",
 			"page",
 		);
-		expect(screen.getByText("Opening the script…")).toBeInTheDocument();
+		// The script opens behind a still sheet in its shape, not loading text.
+		const opening = screen.getByRole("status", { name: "Opening the script" });
+		expect(
+			opening.querySelectorAll("[aria-hidden='true']").length,
+		).toBeGreaterThan(2);
+		expect(screen.queryByText(/…/)).not.toBeInTheDocument();
 		await userEvent.setup().click(screen.getByRole("link", { name: "Desk" }));
 		await waitFor(() => expect(currentLocation()).toBe("/p/p1/desk"));
+	});
+
+	it("shows still shapes while the Desk and a board open, not loading text", async () => {
+		mockFetch({
+			...projectRoutes("owner"),
+			"GET /api/projects/p1/boards": {
+				body: { boards: [{ id: "b1", name: "Desk", position: 0 }] },
+			},
+		});
+		hang("/api/projects/p1/boards");
+		renderAt("/p/p1/desk/b1");
+		expect(
+			await screen.findByRole("status", { name: "Opening the Desk" }),
+		).toBeInTheDocument();
+		expect(screen.queryByText(/Loading…/)).not.toBeInTheDocument();
+	});
+
+	it("shows a still board while its document opens", async () => {
+		mockFetch({
+			...projectRoutes("owner"),
+			"GET /api/projects/p1/boards": {
+				body: { boards: [{ id: "b1", name: "Desk", position: 0 }] },
+			},
+		});
+		renderAt("/p/p1/desk/b1");
+		expect(
+			await screen.findByRole("status", { name: "Opening board" }),
+		).toBeInTheDocument();
+		expect(screen.queryByText("Opening board…")).not.toBeInTheDocument();
 	});
 
 	it("marks a viewer's project as read only", async () => {

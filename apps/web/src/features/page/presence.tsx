@@ -1,8 +1,9 @@
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import type { AwarenessUser } from "@scene/shared";
 import { useEffect, useState } from "react";
+import { Avatar } from "../../components/Avatar";
 import { useProject } from "../projects/ProjectContext";
-import { usePageState } from "./context";
+import { usePresenceProvider } from "../projects/presence-source";
 
 const MAX_SHOWN = 5;
 
@@ -47,20 +48,9 @@ function useOtherUsers(provider: HocuspocusProvider | null, selfId: string) {
 	return users;
 }
 
-function initials(name: string): string {
-	const parts = name.trim().split(/\s+/).filter(Boolean);
-	const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : [parts[0]];
-	return (
-		letters
-			.map((part) => part?.[0] ?? "")
-			.join("")
-			.toUpperCase() || "?"
-	);
-}
-
 export function Presence() {
 	const { userId } = useProject();
-	const { provider } = usePageState();
+	const provider = usePresenceProvider();
 	const users = useOtherUsers(provider, userId);
 	if (users.length === 0) return null;
 	const shown = users.slice(0, MAX_SHOWN);
@@ -69,19 +59,18 @@ export function Presence() {
 	return (
 		<ul aria-label={`Also here: ${names}`} className="flex -space-x-1.5">
 			{shown.map((user) => (
-				<li
-					key={user.id}
-					title={user.name}
-					className="flex size-7 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-paper"
-					style={{ backgroundColor: user.color }}
-				>
-					{initials(user.name)}
+				<li key={user.id} title={user.name} className="flex">
+					<Avatar
+						id={user.id}
+						name={user.name}
+						className="ring-2 ring-surface"
+					/>
 				</li>
 			))}
 			{hidden > 0 ? (
 				<li
 					title={names}
-					className="flex size-7 items-center justify-center rounded-full bg-rule text-xs text-ink-soft ring-2 ring-paper"
+					className="flex size-7 items-center justify-center rounded-full bg-raised text-small text-ink-2 ring-2 ring-surface"
 				>
 					+{hidden}
 				</li>

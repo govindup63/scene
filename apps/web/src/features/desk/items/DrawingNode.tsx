@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { colorValue } from "../colors";
 import { drawingViewBox, strokePath } from "../drawing";
 import type { DrawingDeskItem } from "../store";
 import { frameClass, ItemResizer } from "./ItemResizer";
@@ -25,7 +26,10 @@ export function DrawingSvg({
 			role="img"
 		>
 			<title>Drawing</title>
-			<path d={strokePath(item.points)} fill={item.color} />
+			<path
+				d={strokePath(item.points)}
+				style={{ fill: colorValue(item.color) }}
+			/>
 		</svg>
 	);
 }
@@ -41,7 +45,7 @@ export const DrawingNode = memo(function DrawingNode({
 		<>
 			<ItemResizer id={id} selected={selected} minWidth={12} minHeight={12} />
 			<div
-				className={`h-full w-full rounded border border-dashed ${selected ? frameClass(true) : "border-transparent"}`}
+				className={`h-full w-full rounded-card border transition-[border-color,box-shadow] duration-press ${selected ? frameClass(true) : "border-transparent hover:border-rule-strong"}`}
 			>
 				<DrawingSvg item={item} className="h-full w-full overflow-visible" />
 			</div>

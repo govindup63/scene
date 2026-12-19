@@ -9,13 +9,14 @@ and write.
 
 ## What exists today, and what does not
 
-Scene is early. Everything below is built and covered by automated tests: 90 server tests, 180
+Scene is early. Everything below is built and covered by automated tests: 90 server tests, 701
 web client tests, 119 in the script package, and 31 in the shared package, all passing on the last
 run. A Playwright suite (`apps/web/e2e/`) walks every user story in a real Chromium, with
 separate browser contexts for separate people: writing, invite-only sign-up and admin reset
 links, viewers and non-members, two writers typing at once with one going offline, the Desk,
 characters, and import and export. It also measures typing in a 120-page script and panning a
-board of 300 items. What none of this covers is the Docker install: see the note under "Run your
+board of 300 items, and holds the interface to the contrast and window-size rules in
+[`DESIGN.md`](DESIGN.md). What none of this covers is the Docker install: see the note under "Run your
 own Scene".
 
 - **The Page**: a script editor for four formats (film, television, stage play, audio drama).
@@ -42,6 +43,17 @@ own Scene".
 - **Import and export**: import a Fountain file, export Fountain or PDF (Courier 12 pt, title
   page, page numbers), and, as owner, download an archive with the script, the boards, and every
   uploaded file.
+- **The interface**: one 48 px bar on every screen, light and dark themes (or follow the
+  system), and dark paper for the script in the dark theme unless you choose a white page. The
+  current scene and the open board are marked with a highlighter-yellow edge. How it looks and
+  why is written down in [`DESIGN.md`](DESIGN.md).
+- **Keyboard**: press `?` anywhere outside a text field for every shortcut. On the Page, Ctrl+1
+  to Ctrl+7 (⌘ on a Mac) pick the element, Tab and Shift+Tab move through them, Ctrl+Shift+F
+  turns on focus mode (Escape leaves it), Ctrl+Alt+T opens the title page, and Ctrl+\ opens the
+  character margin. On the Desk, V, T, D, A, C, and U pick Select, Text, Draw, Arrow, Character,
+  and Upload, and Escape goes back to Select. Every control can be reached with Tab and shows a
+  focus outline. On a board, Enter selects the focused item and the arrow keys move it;
+  resizing, drawing, and drawing arrows still need a pointer.
 
 Not in Scene yet: AI features of any kind, comments, a beat board, named drafts, sign-in through
 an outside identity provider, and storage on S3 or any other object store (uploads go to local
@@ -59,10 +71,11 @@ docker compose up -d
 
 Then open http://localhost:3000 and sign up. The first account becomes the instance admin.
 
-A note before you rely on this: the Docker path has not been run on the author's machine yet.
-`docker compose config` resolves, and the same server has been started outside Docker with only
-its production dependencies, but nobody has built this image and brought up the stack end to end.
-If it breaks for you, please open an issue with the output of `docker compose logs app`.
+This path has been run once, on macOS with Colima: the image built, the stack came up on Postgres
+17, and an account, a project, and an uploaded file all survived `docker compose restart` and a
+full `docker compose down` followed by `up -d`. The backup, restore, and upgrade steps below have
+not been run yet. If something breaks for you, please open an issue with the output of
+`docker compose logs app`.
 
 ### What `docker compose up -d` starts
 
@@ -240,11 +253,13 @@ the next load.
 │   ├── script/          Fountain parser and writer, format profiles, page layout, PDF export
 │   └── shared/          Roles and permissions, request and response schemas shared by server and web
 ├── specs/
-│   └── 001-writing-workspace/   Spec, plan, research, data model, API contracts, tasks for version one
+│   ├── 001-writing-workspace/   Spec, plan, research, data model, API contracts, tasks for version one
+│   └── 002-ui-refinement/       Tasks and briefs for the interface redesign
 ├── .specify/            Spec Kit: the constitution, templates, and scripts
 ├── .claude/
 │   └── skills/          Spec Kit commands (speckit-specify, speckit-plan, and the rest)
 ├── AGENT_RULES.md       Rules for anyone writing code here
+├── DESIGN.md            How the interface looks and behaves, and why
 ├── Dockerfile           Image for the server and the built web client
 ├── docker-compose.yml   Scene plus Postgres 17, for self-hosting
 └── .env.example         Every environment variable, with defaults

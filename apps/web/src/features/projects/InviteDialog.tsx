@@ -1,13 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
-import {
-	Button,
-	CopyField,
-	ErrorText,
-	inputClass,
-	Modal,
-	TextField,
-} from "../../components/ui";
+import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { Field } from "../../components/Field";
+import { CopyField, ErrorText } from "../../components/ui";
 import { api } from "../../lib/api";
 import type { InvitableRole } from "../../lib/api-types";
 import { queryKeys } from "../../lib/query-keys";
@@ -54,7 +50,7 @@ export function InviteDialog({
 	}
 
 	return (
-		<Modal
+		<Dialog
 			open={open}
 			onOpenChange={changeOpen}
 			title="Invite people"
@@ -66,14 +62,14 @@ export function InviteDialog({
 						label="Invitation link"
 						value={new URL(create.data.url, window.location.origin).href}
 					/>
-					<p className="text-sm text-muted">
+					<p className="text-small text-muted">
 						This link is shown only once.{" "}
 						{create.data.invitation.email
 							? `Only ${create.data.invitation.email} can use it.`
 							: "Anyone who has it can join, once."}
 					</p>
 					<div className="flex justify-end gap-2">
-						<Button variant="quiet" onClick={() => create.reset()}>
+						<Button variant="ghost" onClick={() => create.reset()}>
 							Invite someone else
 						</Button>
 						<Button variant="primary" onClick={() => changeOpen(false)}>
@@ -83,7 +79,7 @@ export function InviteDialog({
 				</div>
 			) : (
 				<form onSubmit={submit} className="flex flex-col gap-5">
-					<TextField
+					<Field
 						label="Email (optional)"
 						type="email"
 						value={email}
@@ -91,17 +87,14 @@ export function InviteDialog({
 						hint="When set, only the account with this email can accept."
 					/>
 					<div className="flex flex-col gap-1.5">
-						<label
-							htmlFor={roleId}
-							className="text-sm font-medium text-ink-soft"
-						>
+						<label htmlFor={roleId} className="text-label text-ink">
 							Role
 						</label>
 						<select
 							id={roleId}
 							value={role}
 							onChange={(event) => setRole(event.target.value as InvitableRole)}
-							className={inputClass}
+							className="field-control"
 						>
 							<option value="viewer">
 								Viewer: can read everything, cannot change anything
@@ -113,7 +106,7 @@ export function InviteDialog({
 					</div>
 					<ErrorText error={create.error} />
 					<div className="flex justify-end gap-2">
-						<Button variant="quiet" onClick={() => changeOpen(false)}>
+						<Button variant="ghost" onClick={() => changeOpen(false)}>
 							Cancel
 						</Button>
 						<Button type="submit" variant="primary" disabled={create.isPending}>
@@ -122,6 +115,6 @@ export function InviteDialog({
 					</div>
 				</form>
 			)}
-		</Modal>
+		</Dialog>
 	);
 }

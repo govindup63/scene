@@ -21,7 +21,9 @@ test("the first account is the admin and can reach the admin settings", async ({
 	await page.getByLabel("Email").fill(ADMIN_EMAIL);
 	await page.getByLabel("Password").fill(password());
 	await page.getByRole("button", { name: "Sign in" }).click();
-	await page.getByRole("link", { name: "Admin" }).click();
+	// Admin lives in the account menu.
+	await page.getByRole("button", { name: /^Account/ }).click();
+	await page.getByRole("menuitem", { name: "Admin" }).click();
 	await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Accounts" })).toBeVisible();
 
@@ -30,7 +32,13 @@ test("the first account is the admin and can reach the admin settings", async ({
 	await expect(
 		later.page.getByRole("heading", { name: "Projects" }),
 	).toBeVisible();
-	await expect(later.page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+	await later.page.getByRole("button", { name: /^Account/ }).click();
+	await expect(
+		later.page.getByRole("menuitem", { name: "Sign out" }),
+	).toBeVisible();
+	await expect(later.page.getByRole("menuitem", { name: "Admin" })).toHaveCount(
+		0,
+	);
 	expect(
 		(await send(later.context, "GET", "/api/admin/settings")).status(),
 	).toBe(403);
