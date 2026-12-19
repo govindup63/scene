@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 	<title>Scene</title>
 	<style>
 		@media (prefers-color-scheme: dark) {
 			.page { fill: #e8e8e4; }
 			.fold { fill: #8a8a90; }
-			.line { fill: #44444b; }
+			.line { fill: #55555c; }
 		}
 	</style>
-	<path class="page" d="M6 2h14l7 7v21H6z" fill="#17171a" />
-	<path class="fold" d="M20 2v7h7z" fill="#75757d" />
-	<rect x="9.5" y="12" width="14" height="5" rx="1" fill="#ffe566" />
-	<rect class="line" x="9.5" y="20" width="11" height="2" rx="1" fill="#bcbcb7" />
-	<rect class="line" x="9.5" y="24.5" width="13" height="2" rx="1" fill="#bcbcb7" />
+	<path class="page" d="M14 10h24l10 10v34H14z" fill="#17171a" />
+	<path class="fold" d="M38 10v10h10z" fill="#75757d" />
+	<rect x="18" y="26" width="26" height="6" rx="1" fill="#ffe566" />
+	<rect class="line" x="18" y="37" width="20" height="3" rx="0.75" fill="#bcbcb7" />
+	<rect class="line" x="18" y="44" width="24" height="3" rx="0.75" fill="#bcbcb7" />
 </svg>

@@ -1,0 +1,40 @@
+# Weekly version updates. Minor and patch updates arrive as one pull request per ecosystem;
+# major updates arrive one at a time, because they are the ones that need reading.
+#
+# "bun" is Dependabot's ecosystem for bun.lock. It does version updates only; Dependabot does not
+# open security updates for Bun.
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # postgres:17 in docker-compose.yml. A new major version of Postgres cannot read an existing
+  # data volume, so major updates are left to a person with a dump-and-restore plan.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]

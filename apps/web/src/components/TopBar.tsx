@@ -19,27 +19,38 @@ import { ThemeSwitch } from "./ThemeSwitch";
 import { Tooltip } from "./Tooltip";
 import { useToast } from "./toast";
 
-// The favicon's page with its highlighted line, drawn in the theme's colours.
+// The logo mark (docs/assets/mark-*.svg) in the theme's colours. The band keeps the logo's own
+// yellow in both themes, which is why it is a literal and not a token.
 export function SceneMark({ className = "" }: { className?: string }) {
 	return (
 		<svg
-			viewBox="0 0 20 20"
-			width="20"
+			viewBox="14 10 34 44"
+			width="15.5"
 			height="20"
 			aria-hidden="true"
 			className={className}
 		>
-			<path d="M4 2h9l4 4v12H4z" fill="var(--color-ink)" />
-			<path d="M13 2v4h4" fill="var(--color-ink-2)" />
+			<path d="M14 10h24l10 10v34H14z" fill="var(--color-ink)" />
+			<path d="M38 10v10h10z" fill="var(--color-muted)" />
+			<rect x="18" y="26" width="26" height="6" rx="1" fill="#ffe566" />
 			<rect
-				x="6.5"
-				y="8.5"
-				width="8"
-				height="2"
-				fill="var(--color-rev-yellow)"
+				x="18"
+				y="37"
+				width="20"
+				height="3"
+				rx="0.75"
+				fill="var(--color-surface)"
+				opacity="0.7"
 			/>
-			<rect x="6.5" y="12" width="6" height="1" fill="var(--color-surface)" />
-			<rect x="6.5" y="14.5" width="7" height="1" fill="var(--color-surface)" />
+			<rect
+				x="18"
+				y="44"
+				width="24"
+				height="3"
+				rx="0.75"
+				fill="var(--color-surface)"
+				opacity="0.7"
+			/>
 		</svg>
 	);
 }

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/govindup63/scene/discussions
+    about: Ask how to do something, or talk through an idea before it is a feature request.
+  - name: Report a security problem
+    url: https://github.com/govindup63/scene/security/advisories/new
+    about: Report it privately. Do not open a public issue for a security problem.

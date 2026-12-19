@@ -1,0 +1,33 @@
+# Labels used in CONTRIBUTING.md and the issue forms. This file is a list, not a setting: GitHub
+# does not read it. Apply it once with the gh CLI, for example:
+#   gh label create "area: page" --color 1d76db --description "The script editor" --force
+- name: bug
+  color: d73a4a
+  description: Something does not work the way the spec or DESIGN.md says
+- name: feature
+  color: a2eeef
+  description: Something new; needs a spec before code
+- name: good first issue
+  color: 7057ff
+  description: Small and self-contained, with a pointer to where to start
+- name: help wanted
+  color: 008672
+  description: The maintainer would like someone else to take this
+- name: docs
+  color: 0075ca
+  description: Documentation only
+- name: design
+  color: ffe566
+  description: How something looks or behaves; check DESIGN.md
+- name: "area: page"
+  color: 1d76db
+  description: The script editor
+- name: "area: desk"
+  color: 1d76db
+  description: Boards, items, arrows, and character frames
+- name: "area: server"
+  color: 1d76db
+  description: The API, sign-in, roles, real-time sync, storage, and Docker
+- name: "area: script"
+  color: 1d76db
+  description: The @scene/script package, Fountain, layout, and PDF export

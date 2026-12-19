@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in Scene does not work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Security problems go to a private report instead (see SECURITY.md), not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw. Paste error messages as text, and add screenshots if they help.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: From a fresh project if you can.
+      placeholder: |
+        1. Create a film project
+        2. Type INT. KITCHEN - DAY and press Enter
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The release tag, or the output of `git rev-parse --short HEAD` in your checkout.
+    validations:
+      required: true
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: How is Scene running?
+      options:
+        - Docker Compose from this repository
+        - The image from ghcr.io
+        - From source (bun run dev)
+        - Something else (say below)
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Chrome 140 on macOS 16
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server logs
+      description: With Docker, the output of `docker compose logs app` around the time it happened.
+      render: text

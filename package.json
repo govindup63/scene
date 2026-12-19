@@ -14,7 +14,8 @@
 		"lint": "biome check .",
 		"check": "biome check . && bun run typecheck",
 		"test": "bun run --filter '*' test",
-		"e2e": "bun run --filter @scene/web e2e"
+		"e2e": "bun run --filter @scene/web e2e",
+		"screenshots": "bun scripts/screenshots.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.0.0",

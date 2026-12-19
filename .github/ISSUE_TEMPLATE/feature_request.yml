@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest something new for Scene.
+labels: [feature]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Scene takes features that make writing or rewriting a script easier. Start with the problem: what were you trying to do, and what got in the way? New features get a written spec before any code; see CONTRIBUTING.md.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you were writing, what you tried to do, and what got in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How you would like it to work. Sketches and screenshots of other tools are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead
+      description: Workarounds you use now, if any.

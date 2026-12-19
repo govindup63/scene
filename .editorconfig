@@ -1,0 +1,24 @@
+# Matches biome.json: tabs, LF line endings, a final newline, UTF-8.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = tab
+
+# YAML does not allow tabs for indentation; Biome formats it with two spaces.
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# Two trailing spaces are a line break in Markdown, and lists and tables are aligned with spaces.
+[*.md]
+indent_style = space
+trim_trailing_whitespace = false
+
+# Licence texts, kept exactly as published.
+[{DCO,LICENSE}]
+indent_style = unset
+trim_trailing_whitespace = false
