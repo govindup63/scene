@@ -1,0 +1,139 @@
+# Contract: the Reader
+
+Everything here is under `/api`, uses the session cookie, and returns errors in the existing shape
+`{ "error": { "code", "message" } }`. New error codes: `reader_not_connected` (409),
+`reader_off` (409, the project's switch is off), `reader_limit` (429), `reader_unavailable` (502,
+provider unreachable or failed), `reader_declined` (422), `reader_too_long` is not an error (see
+`read` below). Schemas and types live in `packages/shared/src/reader.ts`.
+
+## Roles
+
+| Action | viewer | editor | owner | admin |
+|---|---|---|---|---|
+| See the project's Reader state; read notes | yes | yes | yes | |
+| Ask, notes, suggest, interview, describe, transcribe, coverage; resolve or dismiss notes | no | yes | yes | |
+| Turn the Reader on or off for the project | no | no | yes | |
+| Connect a model, see usage, set the limit | | | | yes |
+
+## Instance
+
+| Method and path | Who | Body | Response |
+|---|---|---|---|
+| GET `/api/reader` | signed in | | `{ connected, providerLabel, model, transcription }` |
+| GET `/api/admin/reader` | admin | | `{ kind, baseUrl, model, keyLast4, transcriptionModel, monthlyTokenLimit, lastTest: { at, ok, message } or null }` |
+| PUT `/api/admin/reader` | admin | `{ kind: "openrouter" or "openai_compatible" or null, baseUrl?, apiKey?, model?, transcriptionModel?, monthlyTokenLimit? }` | same as GET. `apiKey` omitted keeps the saved key; `kind: null` disconnects and deletes the key |
+| POST `/api/admin/reader/test` | admin | | `{ ok, message }`; sends one tiny request to the model |
+| GET `/api/admin/reader/models` | admin | | `{ models: [{ id, name, contextLength, acceptsImages, acceptsAudio }] }` from the provider |
+| GET `/api/admin/reader/usage` | admin | | `{ months: [{ month: "2026-12", inputTokens, outputTokens, requests }] }` |
+
+`kind` values: `openrouter` (base address fixed), `openai_compatible` (admin supplies `baseUrl`;
+key optional), and, only when the server runs with `SCENE_READER_SCRIPTED=1`, `scripted`.
+
+`providerLabel` is "OpenRouter" or the host of `baseUrl`. The key is never returned.
+
+## Project switch
+
+| Method and path | Minimum role | Body | Response |
+|---|---|---|---|
+| GET `/api/projects/:id/reader` | viewer | | `{ connected, enabled, canUse, providerLabel, model, destination, transcription, enabledBy: { name } or null }` |
+| PUT `/api/projects/:id/reader` | owner | `{ enabled }` | same as GET |
+
+`destination` is the sentence fragment the consent line uses, for example "OpenRouter, which
+passes it to the provider of the model you chose" or "the model at 192.168.1.20".
+A change is broadcast to the project's open documents as the stateless message
+`{"type":"reader-changed"}`.
+
+## Streaming endpoints
+
+Each is `POST`, minimum role editor, and answers `text/event-stream`. Each event is one line
+`data: <json>`. The stream always ends with `done` or `error`. Closing the request stops the
+model and is how Stop works.
+
+Events shared by all:
+
+| Event | Shape | Meaning |
+|---|---|---|
+| `read` | `{ type: "read", pages, scenes, boards, images, transcripts, left_out: string or null }` | What the Reader read. First event. `left_out` is a sentence when something did not fit |
+| `text` | `{ type: "text", delta }` | Text to append |
+| `ref` | `{ type: "ref", ref }` | A reference, in place in the text |
+| `done` | `{ type: "done", usage: { inputTokens, outputTokens } }` | Finished |
+| `error` | `{ type: "error", code, message }` | Stopped; what came before is partial |
+
+A `ref` is one of:
+
+- `{ kind: "script", anchor, sceneNumber, label }` where `anchor` is a Yjs relative position
+  (JSON) for the start of the element in the script document's `content` fragment, and `label` is
+  the chip text such as `Sc. 12` or `Sc. 12, MEERA`.
+- `{ kind: "board", boardId, itemId, label }` where `label` is the item's first words.
+
+### POST `/api/projects/:id/reader/ask`
+
+Body: `{ messages: [{ role: "user" or "reader", content }], at?: { anchor } }`. `at` is the
+writer's cursor, used only to decide what to keep if the script does not fit.
+Events: `read`, then `text` and `ref` interleaved, then `done`.
+
+### POST `/api/projects/:id/reader/suggest`
+
+Body: `{ mode: "alternatives" or "rewrite" or "continue", instruction?, from: { anchor }, to: { anchor } }`.
+`from` and `to` bound the text to work on (equal for `continue`).
+Events: `read`, then one or more `{ type: "suggestion", index, elements }` where `elements` is an
+array of script elements (`@scene/script` `ScriptElement`), sent whole when each alternative is
+complete, then `done`. `alternatives` yields three; the others yield one.
+
+### POST `/api/projects/:id/reader/interview`
+
+Body: `{ characterId, messages: [{ role: "user" or "character", content }] }`.
+Events: `{ type: "built", notes, lines }` first, then `text`, then `done`. If there is nothing to
+build from, the response is `error` with code `reader_nothing_to_read`.
+
+### POST `/api/projects/:id/reader/coverage`
+
+Events: `read`, then `{ type: "section", name }` where `name` is one of `logline`, `synopsis`,
+`works`, `needs_work`, `questions`, each followed by its `text` and `ref` events, then `done`. A
+script under one page answers `error` with code `reader_nothing_to_read`.
+
+## Non-streaming endpoints
+
+| Method and path | Body | Response |
+|---|---|---|
+| POST `/api/projects/:id/reader/notes` | `{ scope: "scene" or "script", at?: { anchor } }` | `{ created, read }` where `read` has the same fields as the `read` event. Notes are written into the script document; clients see them through sync |
+| POST `/api/projects/:id/reader/describe` | `{ boardId, itemId }` | `{ description }`; also written to the item |
+| POST `/api/projects/:id/reader/transcribe` | `{ boardId, itemId }` | `{ transcriptItemId }`; a text item is added beside the audio item with an arrow from the audio item to it |
+
+## Data written to Yjs documents
+
+Script document, map `readerNotes`, keyed by note id:
+
+| Key | Type | Notes |
+|---|---|---|
+| id | string | |
+| kind | `continuity`, `character`, `setup_payoff`, `clarity` | |
+| text | string | the note |
+| quote | string | the text it refers to, at the time |
+| anchor | Yjs relative position (JSON) | start of the element it is about |
+| lineHash | string | hash of that element's text, used to avoid raising a dismissed note again |
+| status | `open`, `resolved`, `dismissed` | changed by any editor or owner, from the client |
+| askedBy | `{ id, name }` | |
+| createdAt | ISO time | |
+
+A note whose anchor no longer resolves to an element is detached; that is computed, not stored.
+
+Board documents: an image item gains `description` (string) and `describedBy` (`reader` or
+`writer`). A text item gains `source` (`transcript`, `interview`, or `coverage`), and for a
+transcript, `sourceItemId`.
+
+## Database
+
+- `reader_settings` (one row): `kind`, `base_url`, `model`, `api_key_encrypted`, `key_last4`,
+  `transcription_model`, `monthly_token_limit`, `last_test_at`, `last_test_ok`,
+  `last_test_message`.
+- `projects`: `reader_enabled` (default false), `reader_enabled_by`, `reader_enabled_at`.
+- `reader_usage`: `id`, `project_id` (null for a test), `user_id`, `feature`, `model`,
+  `input_tokens`, `output_tokens`, `created_at`.
+
+## The scripted model
+
+With `kind: "scripted"`, the model returns canned output chosen by simple rules over the request,
+so tests are deterministic: it can cite given labels, produce a fixed set of notes for a scene
+that contains a marker phrase, return three alternatives, and fail or decline on marker phrases.
+Its rules are documented at the top of `apps/server/src/reader/model/scripted.ts`.

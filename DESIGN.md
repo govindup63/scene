@@ -33,6 +33,8 @@ a dashboard of same-sized cards, or anything with gradients, glass, or glow.
 4. Every control says what it does and how to do it from the keyboard. Tooltips carry shortcuts.
 5. Nothing moves unless it explains a change of state. No looping motion anywhere, except audio
    that is actually playing.
+6. Ink is the writer's. Blue pencil is the Reader's. The two are never confused, and the Reader
+   never writes in ink.
 
 ## Colour
 
@@ -250,6 +252,171 @@ switching between them.
 - **Sign in and sign up**: the form sits on a small sheet of `page`, and its heading is set as a
   scene heading in Courier Prime. This is the one place the interface quotes the script outright.
 - **Admin**: plain sections, and accounts in a real table.
+
+## The Reader
+
+The Reader is Scene's AI. Its behaviour is specified in `specs/003-the-reader/spec.md`. This
+section says how it looks, sounds, and sits in the interface.
+
+### Who it is
+
+A script reader: the person a studio pays to read a draft closely and write notes. It has read
+everything and remembers it. It does not write your script. Every design choice below follows
+from that one picture.
+
+- It is called **the Reader**, in the interface and in the docs. Never "AI", "assistant",
+  "copilot", or a mascot name.
+- Its icon is a pair of reading glasses (Lucide `Glasses`). No sparkles, stars, wands, or robots,
+  anywhere.
+- It speaks plainly and briefly, like a colleague who has read the draft. No greetings, no
+  enthusiasm, no apologies, no "As an AI". It says "The script does not say" when that is true.
+- It never appears uninvited. Nothing the Reader does starts without the writer asking.
+
+### Blue pencil
+
+Editors mark copy in blue pencil. In Scene, **ink is yours and blue pencil is the Reader's**.
+Anything the Reader wrote, and nothing else, is in pencil blue until the writer accepts it, at
+which point it becomes ink.
+
+| Token         | Light                    | Dark                      | Use                                                       |
+| ------------- | ------------------------ | ------------------------- | --------------------------------------------------------- |
+| `pencil`      | `#3f6fd8`                | `#7ea2f0`                 | Reader text on the page, margin marks, the Reader's label |
+| `pencil-tint` | `rgb(63 111 216 / 0.08)` | `rgb(126 162 240 / 0.12)` | behind a pending suggestion                               |
+
+`pencil` is the same value as the revision colour Blue, and that is deliberate: a writer who
+draws in Blue is using a blue pencil too. Pencil blue is never used for buttons, links, focus
+outlines, or decoration. If something is pencil blue, the Reader wrote it. Text in `pencil` on
+`page` and on `raised` must meet 4.5:1 in both themes; adjust the values if measurement says so.
+
+### Where it lives
+
+The right-hand panel on the script screen has two tabs, set as a segmented control in its header:
+**Scene** (the character margin that already exists) and **Reader**. The Reader tab has two
+parts, top to bottom: open notes, then the conversation with the ask field pinned at the bottom.
+
+- A glasses `IconButton` in the Script toolbar opens the panel on the Reader tab. Shortcut
+  `Mod-J`. It shows a small count when there are open notes.
+- On the Desk the same panel docks on the right, with the Reader tab only.
+- The panel follows the margin's existing rules: it never moves the page sideways, and on narrow
+  windows it takes the scene list's place or becomes a drawer.
+- In focus mode the panel is hidden with everything else. `Mod-J` in focus mode opens a single
+  ask field at the bottom of the window, and the answer appears above it; Escape dismisses it.
+
+### Asking
+
+- The ask field is one line that grows to four, with the placeholder "Ask about your script".
+  Enter sends, Shift-Enter adds a line. While an answer is being written the send button becomes
+  Stop.
+- The writer's question is set in `text-body` on `surface`. The Reader's answer is set in
+  `text-body` in `ink`, with a small glasses icon and the label "Reader" in `pencil` above it.
+  Answers are prose, not bullet lists, unless the answer is a list.
+- A reference is a chip set in `font-script`: `Sc. 12` for a scene, `Sc. 12, MEERA` for a line,
+  and the board item's first words in `font-sans` for a board note. Activating a script reference
+  scrolls the page to the line and puts the `mark` highlighter behind it for a moment, then fades
+  it. Activating a board reference opens the board on that item.
+- Under each answer, in `text-small` `muted`: what was read ("Read the script, 112 pages, and 3
+  boards") and nothing else. The model name is shown once, in the panel header menu, not under
+  every answer.
+- An empty conversation shows three example questions as plain `ghost` buttons, written about
+  scripts in general ("Where was a character last seen?", "What does a character want?", "Is
+  anything set up and never paid off?"). Choosing one fills the field; it does not send.
+- Text appears as it arrives. There is no typing cursor and no dots. Before the first words
+  arrive, the label reads "Reading" with the glasses icon; that is the only waiting state.
+
+### Notes
+
+- At the top of the Reader tab: **Read this scene** (primary) and **Read the script**
+  (secondary).
+- A note on the page is a short pencil stroke in the sheet's right margin beside its line, where
+  a revision asterisk would go on a printed script. It is drawn in `pencil`, about 10 px tall, and
+  is the only thing the Reader ever puts on the sheet without being asked for text. Hovering or
+  focusing it shows the note in a popover; activating it selects the note in the panel.
+- In the panel a note is a small card on `raised` with a 3 px `pencil` rule on its leading edge:
+  the kind in `text-small` `muted` (Continuity, Character, Setup and payoff, Clarity), the note
+  in `text-body`, the quoted line in `font-script` `text-small`, and two ghost actions, Resolve
+  and Dismiss. Notes are grouped under scene headings set in `font-script`.
+- Resolved and dismissed notes leave the list and the margin. A quiet "Show resolved" control at
+  the bottom brings them back, greyed.
+- A detached note (its line was deleted) keeps its card, loses its margin mark, and says "The
+  line this was about is gone".
+
+### Suggestions
+
+- With a selection or a cursor in a line, `Mod-J` opens a small popover anchored to the line: a
+  field ("Tell the Reader what to do") and three ghost actions above it, **Other ways to say
+  this**, **Tighten**, and **Continue from here**.
+- A suggestion appears directly beneath the text it is for, inside the sheet, formatted as script
+  elements, in `pencil` on `pencil-tint`. The original text stays exactly as it was, above it.
+  Several alternatives are stacked, each selectable.
+- A bar sits under the suggestion: **Accept** (primary, `Mod-Enter`), **Discard** (ghost,
+  Escape), **Try again** (ghost). With several alternatives, Up and Down choose one.
+- Accepting replaces the original with the chosen text in ink. There is no animation beyond the
+  colour changing from pencil to ink.
+- A pending suggestion is not in the document. Other people do not see it, it is not exported,
+  and it is not saved.
+
+### Interviews
+
+- A character frame's name tab gains a glasses `IconButton`, "Interview". The margin's entry for
+  a character has the same action.
+- An interview opens the Reader panel with a header naming the character in their colour, and
+  beneath it in `text-small` `muted`, what it is built from ("From 4 notes and 37 lines").
+- The character's answers are set as script: their name as a cue and the answer as dialogue, in
+  `font-script`, in `pencil`. The writer's questions stay in `font-sans`.
+- Each answer has one ghost action, **Keep as a note**. The note lands in the character's frame
+  with a small glasses icon in its corner.
+
+### The Desk
+
+- A selected image offers **Describe** in the selection actions; a board's menu offers **Describe
+  all images**. The description appears under the image in document view and as its alternative
+  text, with a small glasses icon. It is editable in place.
+- A selected audio card offers **Transcribe** when a transcription service is connected. The
+  transcript appears as an index card joined to the audio card by an arrow, with a glasses icon
+  in its corner.
+- Describing a whole board shows one line of progress in the board bar ("Describing 7 of 40")
+  with a Stop button.
+
+### Coverage
+
+- **Coverage** is an item in the Export menu, with the glasses icon.
+- The report opens in a `lg` dialog as a sheet of `page`: a title set as a scene heading, then
+  Logline, Synopsis, What works, What needs work, Questions, as `text-title` headings with
+  `text-body` beneath. References are the same chips as in answers.
+- Two actions: **Download** (PDF and Markdown) and **Pin to a board**.
+
+### Consent and state
+
+- **No model connected**: members see no Reader control at all. Admins see the toolbar button;
+  it opens a popover with one sentence and a link to the admin page.
+- **Connected, off for this project**: the Reader tab shows one sentence saying where the
+  project's script and board text would be sent ("to OpenRouter, which passes it to the provider of the model you chose" or "to the model
+  at 192.168.1.20"), and, for owners, a primary button **Turn on the Reader for this project**.
+  Editors and viewers see "The owner has not turned the Reader on".
+- **On**: the panel header menu shows the provider and model, and for owners, **Turn off**.
+- The admin page gains a **Reader** section: provider, key field (write-only, shown as "Saved,
+  ending 4f2a" once set), model picker, **Test connection** with a plain result, the optional
+  transcription connection, this month's use, and the monthly limit.
+
+### When it goes wrong
+
+One sentence in the panel, in `text-body` `ink`, with a ghost **Try again** where retrying could
+help. No red banners, no error codes on screen, no stack traces.
+
+| Situation                     | What the Reader says                                                   |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| Provider unreachable          | "The Reader could not reach the model. Your script is unaffected."     |
+| Provider declined             | "The Reader declined to answer that."                                  |
+| Key rejected                  | "The connection to the model failed. An admin can fix it in settings." |
+| Monthly limit                 | "This instance has reached its limit for the month."                   |
+| Script too long for the model | "The Reader could only read scenes 1 to 84 of 120 with this model."    |
+| Offline                       | "The Reader needs a connection. Your notes are still here."            |
+
+### Motion
+
+The Reader has one waiting state, the "Reading" label, and it does not pulse, spin, or shimmer.
+Text arriving is the motion. The highlighter fade on a cited line takes 1.2 s and is instant
+under reduced motion.
 
 ## Proof
 
