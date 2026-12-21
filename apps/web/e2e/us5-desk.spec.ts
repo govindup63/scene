@@ -471,11 +471,12 @@ test("an audio card shows a ring waveform to click, scrub, and step through, pla
 		audio.evaluate((el: HTMLAudioElement) => el.currentTime);
 
 	// The ring runs clockwise from twelve o'clock. Click at six: playback jumps to half way.
-	// The card can still be settling into place, so wait until the ring stops moving.
+	// A new card grows into place, so wait until the ring has its size and has stopped moving.
 	let box = await slider.boundingBox();
 	await expect(async () => {
 		const previous = box;
 		box = await slider.boundingBox();
+		expect(box?.width).toBeGreaterThan(100);
 		expect(box).toEqual(previous);
 	}).toPass({ intervals: [250] });
 	if (!box) throw new Error("not on screen");
