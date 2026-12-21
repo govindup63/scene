@@ -395,8 +395,14 @@ test("arrows join two notes and follow them, sit freely on the board, and outliv
 	await expect(arrows).toHaveCount(2);
 	await expect(notes).toHaveCount(2);
 
-	// Delete the moved note: the arrow stays, its end where it was.
-	const before = await line(0);
+	// Delete the moved note: the arrow stays, its end where it was. The board
+	// fits its view once its content has loaded, so wait for that to finish.
+	let before = await line(0);
+	await expect(async () => {
+		const previous = before;
+		before = await line(0);
+		expect(before).toEqual(previous);
+	}).toPass({ intervals: [250] });
 	await notes.nth(1).click();
 	await page.keyboard.press("Delete");
 	await expect(notes).toHaveCount(1);
