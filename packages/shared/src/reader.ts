@@ -29,6 +29,8 @@ export const readerInstanceState = z.object({
 	providerLabel: z.string().nullable(),
 	model: z.string().nullable(),
 	transcription: z.boolean(),
+	// False only when the connected model is known not to read images, so Describe is not offered.
+	images: z.boolean(),
 });
 export type ReaderInstanceState = z.infer<typeof readerInstanceState>;
 
@@ -49,6 +51,8 @@ export const adminReaderSettings = z.object({
 	lastTest: readerTestResult.nullable(),
 	// The server runs with SCENE_READER_SCRIPTED=1, so the scripted kind may be chosen.
 	scriptedAllowed: z.boolean(),
+	// A key is saved but cannot be decrypted, because AUTH_SECRET has changed since it was saved.
+	keyUnreadable: z.boolean(),
 });
 export type AdminReaderSettings = z.infer<typeof adminReaderSettings>;
 
@@ -79,7 +83,8 @@ export const readerModelInfo = z.object({
 	id: z.string(),
 	name: z.string(),
 	contextLength: z.number().int().nullable(),
-	acceptsImages: z.boolean(),
+	// Null when the server does not say, as OpenAI-compatible servers do not.
+	acceptsImages: z.boolean().nullable(),
 	acceptsAudio: z.boolean(),
 });
 export type ReaderModelInfo = z.infer<typeof readerModelInfo>;
@@ -114,6 +119,7 @@ export const projectReaderState = z.object({
 	model: z.string().nullable(),
 	destination: z.string().nullable(),
 	transcription: z.boolean(),
+	images: z.boolean(),
 	enabledBy: z.object({ name: z.string() }).nullable(),
 });
 export type ProjectReaderState = z.infer<typeof projectReaderState>;

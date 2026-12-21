@@ -7,6 +7,7 @@ import {
 	conversationFor,
 	historyOf,
 } from "../src/features/reader/ask/conversation";
+import { withTrailingPunctuation } from "../src/features/reader/ask/Exchanges";
 import { failureFor, failureForCode } from "../src/features/reader/failures";
 import { ApiError } from "../src/lib/api";
 import { doneEvent, fakeIndexedDB, mockAsk, readEvent } from "./reader-helpers";
@@ -402,5 +403,53 @@ describe("keeping conversations", () => {
 		await waitFor(() =>
 			expect(reloaded.getState().exchanges.at(-1)?.status).toBe("stopped"),
 		);
+	});
+});
+
+describe("punctuation after a reference", () => {
+	const ref = {
+		kind: "board",
+		boardId: "b",
+		itemId: "i",
+		label: "Key",
+	} as const;
+
+	it("goes with the reference, so it never starts a line of its own", () => {
+		expect(
+			withTrailingPunctuation([
+				{ type: "text", text: "It is in " },
+				{ type: "ref", ref },
+				{ type: "text", text: ". Then it moves." },
+			]),
+		).toEqual([
+			{ type: "text", text: "It is in " },
+			{ type: "ref", ref, after: "." },
+			{ type: "text", text: " Then it moves." },
+		]);
+	});
+
+	it("takes closing brackets and several marks together", () => {
+		expect(
+			withTrailingPunctuation([
+				{ type: "text", text: "(see " },
+				{ type: "ref", ref },
+				{ type: "text", text: ")." },
+			]),
+		).toEqual([
+			{ type: "text", text: "(see " },
+			{ type: "ref", ref, after: ")." },
+		]);
+	});
+
+	it("leaves words after a space alone", () => {
+		expect(
+			withTrailingPunctuation([
+				{ type: "ref", ref },
+				{ type: "text", text: " and more" },
+			]),
+		).toEqual([
+			{ type: "ref", ref, after: "" },
+			{ type: "text", text: " and more" },
+		]);
 	});
 });

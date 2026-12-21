@@ -103,15 +103,15 @@ test.describe("User Story 1: turning the Reader on, knowingly", () => {
 		await page.goto("/admin#reader");
 		const section = page.getByRole("region", { name: "Reader" });
 		await section.getByRole("radio", { name: /OpenRouter/ }).check();
-		const key = "sk-or-v1-e2e-not-a-real-key-4f2a";
+		const key = "sk-or-v1-TEST-NOT-A-REAL-KEY";
 		await section.getByLabel("API key").fill(key);
 		await section.getByRole("button", { name: "Save connection" }).click();
-		await expect(section.getByText(/Saved, ending 4f2a/).first()).toBeVisible();
+		await expect(section.getByText(/Saved, ending -KEY/).first()).toBeVisible();
 		await expect(section.getByLabel("API key")).toHaveValue("");
-		expect(await page.content()).not.toContain("e2e-not-a-real-key");
+		expect(await page.content()).not.toContain("NOT-A-REAL");
 		await page.reload();
-		await expect(section.getByText(/Saved, ending 4f2a/).first()).toBeVisible();
-		expect(await page.content()).not.toContain("e2e-not-a-real-key");
+		await expect(section.getByText(/Saved, ending -KEY/).first()).toBeVisible();
+		expect(await page.content()).not.toContain("NOT-A-REAL");
 
 		// The scripted model is offered once the server uses it.
 		await connect(admin, "scripted");

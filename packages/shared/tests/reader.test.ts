@@ -175,6 +175,7 @@ describe("reader schemas", () => {
 				model: null,
 				destination: null,
 				transcription: false,
+				images: false,
 				enabledBy: null,
 			}).success,
 		).toBe(true);

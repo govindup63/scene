@@ -46,9 +46,25 @@ function kindOf(row: Row, config: Config): ReaderKind | null {
 	return null;
 }
 
+// The saved key, or null when there is none. Undefined when one is saved but cannot be decrypted:
+// AUTH_SECRET has changed since it was saved, and an admin has to enter it again.
+function savedKey(row: Row, config: Config): string | null | undefined {
+	if (!row.apiKeyEncrypted) return null;
+	try {
+		return decryptKey(config.authSecret, row.apiKeyEncrypted);
+	} catch {
+		return undefined;
+	}
+}
+
+function keyUnreadable(row: Row, config: Config): boolean {
+	return savedKey(row, config) === undefined;
+}
+
 export function isConnected(row: Row, config: Config): boolean {
 	const kind = kindOf(row, config);
 	if (!kind || !row.model) return false;
+	if (keyUnreadable(row, config)) return false;
 	if (kind === "openrouter") return Boolean(row.apiKeyEncrypted);
 	if (kind === "openai_compatible") return Boolean(row.baseUrl);
 	return true;
@@ -96,9 +112,7 @@ export function modelFor(
 	modelId = row.model,
 ): ReaderModel | null {
 	if (!isConnected(row, config) || !modelId) return null;
-	const apiKey = row.apiKeyEncrypted
-		? decryptKey(config.authSecret, row.apiKeyEncrypted)
-		: null;
+	const apiKey = savedKey(row, config) ?? null;
 	switch (kindOf(row, config)) {
 		case "openrouter":
 			return createOpenRouterModel(apiKey ?? "", modelId);
@@ -128,16 +142,25 @@ export function toAdminSettings(row: Row, config: Config): AdminReaderSettings {
 					}
 				: null,
 		scriptedAllowed: config.readerScripted,
+		keyUnreadable: keyUnreadable(row, config),
 	};
 }
 
-export function toInstanceState(row: Row, config: Config): ReaderInstanceState {
+async function acceptsImages(row: Row, config: Config): Promise<boolean> {
+	return (await modelFor(row, config)?.acceptsImages()) ?? false;
+}
+
+export async function toInstanceState(
+	row: Row,
+	config: Config,
+): Promise<ReaderInstanceState> {
 	const connected = isConnected(row, config);
 	return {
 		connected,
 		providerLabel: connected ? providerLabel(row, config) : null,
 		model: connected ? row.model : null,
 		transcription: connected && Boolean(row.transcriptionModel),
+		images: await acceptsImages(row, config),
 	};
 }
 
@@ -220,6 +243,9 @@ export async function updateConnection(
 	return getRow(db);
 }
 
+export const KEY_UNREADABLE =
+	"The saved key can no longer be read, because the instance secret (AUTH_SECRET) has changed. Enter the key again and save.";
+
 export async function recordUsage(
 	db: Db,
 	entry: {
@@ -298,7 +324,9 @@ export async function testConnection(
 	const row = await getRow(db);
 	const model = modelFor(row, config);
 	let result: ReaderConnectionTest;
-	if (!model) {
+	if (keyUnreadable(row, config)) {
+		result = { ok: false, message: KEY_UNREADABLE };
+	} else if (!model) {
 		result = { ok: false, message: "Choose a provider and a model first." };
 	} else {
 		try {
@@ -364,6 +392,7 @@ export async function projectState(
 		model: connected ? row.model : null,
 		destination: connected ? destination(row, config) : null,
 		transcription: connected && Boolean(row.transcriptionModel),
+		images: await acceptsImages(row, config),
 		enabledBy:
 			enabled && project?.enabledByName
 				? { name: project.enabledByName }

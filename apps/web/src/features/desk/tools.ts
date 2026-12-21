@@ -29,6 +29,10 @@ export const TOOLS: {
 // The board's other keys, in the keymap form. The shortcut sheet lists these same values.
 export const DESK_KEYS = {
 	select: "Escape",
+	// Handled by React Flow for the selected items.
+	move: "Arrows",
+	// Handled by ItemResizer.
+	resize: "Alt-Arrows",
 	duplicate: "Mod-d",
 	delete: ["Backspace", "Delete"],
 	undo: "Mod-z",

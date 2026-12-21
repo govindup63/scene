@@ -127,9 +127,12 @@ Some servers do not report how much a model can read (Ollama does not). Scene th
   can read that much: a feature script is very roughly 30,000 to 50,000 tokens. The list shows
   "reads N tokens" for each model that reports it. When the material does not fit, the Reader
   keeps the scenes nearest the writer and says exactly what it left out.
-- **Describe** for images needs a model that accepts images. Scene does not hide the action for
-  models that do not, so with one of those, describing fails with one of the Reader's failure
-  sentences. Which one depends on how the provider answers; this has not been tried.
+- **Describe** for images needs a model that accepts images. When the provider's model list says
+  the chosen model does not (OpenRouter's list says which models take images), Scene does not
+  offer Describe or Describe all images, and the admin page says so beside the model. A server
+  at your own address does not say what its models take, so Scene offers Describe there, and
+  with a model that cannot read images, describing fails with one of the Reader's failure
+  sentences. Which one depends on how the server answers; this has not been tried.
 - The quality targets in `specs/003-the-reader/spec.md` (correct answers, notes that find real
   problems, ignoring instructions planted in the script) are meant to be met by a current Claude
   model through OpenRouter. They have not been measured yet; `bun run reader:eval` measures
@@ -182,9 +185,11 @@ only, and gives one existing variable a second job:
   answers from fixed rules with no network. The end-to-end tests set it. Do not set it on an
   instance people use.
 - `AUTH_SECRET` (or the generated `auth-secret` file) is also what the saved API key is
-  encrypted with. If it changes, the saved key cannot be read: enter the key again. Until you
-  do, Reader requests fail. (The code does not catch this case specially, so the writer sees a
-  general failure sentence, not "An admin can fix it in settings". This has not been tried.)
+  encrypted with. If it changes, the saved key cannot be read. Scene then treats the Reader as
+  not connected, so writers see it as off rather than failing, and the admin page's Reader
+  section says "The saved key can no longer be read, because the instance secret (AUTH_SECRET)
+  has changed. Enter the key again and save." Saving the key again connects it. This is covered
+  by the server's tests; it has not been tried on a real instance.
 
 ## Put it behind a reverse proxy with HTTPS
 
@@ -301,15 +306,15 @@ Every value is optional. An empty value counts as not set.
 
 From `apps/server/src/config.ts`. `.env.example` lists the same names with the same defaults.
 
-| Variable                | Default                                                 | Meaning                                                                                                                                                                                             |
-| ----------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                  | `3000`                                                  | Port the server listens on. Must be a whole number from 0 to 65535, or the server stops at start.                                                                                                   |
-| `PUBLIC_URL`            | `http://localhost:<PORT>`                               | Address people use to reach Scene. Used in invitation and reset links; sign-in requests must come from this origin. A trailing slash is removed.                                                    |
-| `DATABASE_URL`          | empty                                                   | Postgres connection address. When empty, Scene runs an embedded database (PGlite) under `DATA_DIR/pg`, which is meant for development.                                                              |
-| `DATA_DIR`              | `./data`, resolved from the folder the server starts in | Where uploaded files (`files/`), the embedded database (`pg/`), and the generated `auth-secret` are kept.                                                                                           |
-| `AUTH_SECRET`           | generated                                               | Secret that signs sessions. When empty, Scene generates one on first start, saves it to `DATA_DIR/auth-secret`, and reuses it.                                                                      |
-| `TRUST_PROXY`           | `false`                                                 | `true` or `false`; anything else stops the server at start. When `true`, the client address for sign-in rate limits is the left-most `X-Forwarded-For` entry. When `false`, that header is ignored. |
-| `SCENE_READER_SCRIPTED` | empty                                                   | `1` lets an admin connect the Reader to the scripted stand-in model. For automated tests only; any other value is off.                                                                              |
+| Variable                | Default                                                 | Meaning                                                                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                  | `3000`                                                  | Port the server listens on. Must be a whole number from 0 to 65535, or the server stops at start.                                                                                                                           |
+| `PUBLIC_URL`            | `http://localhost:<PORT>`                               | Address people use to reach Scene. Used in invitation and reset links; sign-in requests must come from this origin. A trailing slash is removed.                                                                            |
+| `DATABASE_URL`          | empty                                                   | Postgres connection address. When empty, Scene runs an embedded database (PGlite) under `DATA_DIR/pg`, which is meant for development.                                                                                      |
+| `DATA_DIR`              | `./data`, resolved from the folder the server starts in | Where uploaded files (`files/`), the embedded database (`pg/`), and the generated `auth-secret` are kept.                                                                                                                   |
+| `AUTH_SECRET`           | generated                                               | Secret that signs sessions and encrypts the Reader's saved key. When empty, Scene generates one on first start, saves it to `DATA_DIR/auth-secret`, and reuses it. If it changes, the Reader's key has to be entered again. |
+| `TRUST_PROXY`           | `false`                                                 | `true` or `false`; anything else stops the server at start. When `true`, the client address for sign-in rate limits is the left-most `X-Forwarded-For` entry. When `false`, that header is ignored.                         |
+| `SCENE_READER_SCRIPTED` | empty                                                   | `1` lets an admin connect the Reader to the scripted stand-in model. For automated tests only; any other value is off.                                                                                                      |
 
 ### What `docker-compose.yml` sets
 

@@ -2,7 +2,7 @@
 
 **Source of truth**: `DESIGN.md` at the repo root. This file only orders the work.
 
-**Why**: the owner finds the interface clean but average. The audit found a flat type hierarchy
+**Why**: the maintainer found the interface clean but average. The audit found a flat type hierarchy
 (one text size used for almost everything), a look that comes from no particular place, three
 stacked bars taking 31% of a 1280x720 window, and six defects (listed in Wave A and B below).
 
@@ -11,7 +11,7 @@ accessible name, so existing tests keep finding it (where a name must change, ch
 the same task and say so); `bun run check`, `bun run test`, and `bun run e2e` pass at the end of
 each wave.
 
-## Wave A: foundations and frame (one agent, alone in `apps/web`)
+## Wave A: foundations and frame (the only work in `apps/web` at the time)
 
 - [x] U01 Bundle IBM Plex Sans and Courier Prime as woff2 inside the app (no outside requests); remove the serif stack
 - [x] U02 Replace the colour tokens in `src/styles/app.css` with the DESIGN.md set, keeping the theme switch's `light-dark()` structure and its behaviour; add type, spacing, radius, depth, motion, and stacking tokens; theme selection, caret, scrollbars
@@ -21,7 +21,7 @@ each wave.
 - [x] U06 Redraw the favicon to match (ink page mark with a yellow highlight line)
 - [x] U07 Tests: token presence, component behaviour, an end-to-end check that a dialog is above every bar, and that Script and Desk bars are identical in control positions
 
-## Wave B: three agents in parallel, each in its own folder
+## Wave B: three parts in parallel, each in its own folder
 
 **The Page (`src/features/page/`, `src/features/characters/margin*`)**
 
@@ -55,7 +55,7 @@ each wave.
 - [x] U34 Motion per DESIGN.md, off under reduced motion
 - [x] U35 Tests for relative time, the shortcut sheet, and reduced motion
 
-## Wave C: proof (one agent)
+## Wave C: proof
 
 - [x] U40 Measure every screen in both themes at the six window sizes in DESIGN.md "Proof": no sideways scroll, page never clipped; fix what fails
 - [x] U41 Measure contrast for every text and control colour pair in both themes; fix what fails

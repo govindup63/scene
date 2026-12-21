@@ -33,6 +33,7 @@ export const connected: ProjectReaderState = {
 	destination:
 		"OpenRouter, which passes it to the provider of the model you chose",
 	transcription: false,
+	images: true,
 	enabledBy: null,
 };
 export const on: ProjectReaderState = {
@@ -49,6 +50,7 @@ export const notConnected: ProjectReaderState = {
 	model: null,
 	destination: null,
 	transcription: false,
+	images: true,
 	enabledBy: null,
 };
 

@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import {
 	type ElementType,
 	layout,
+	linesPdfCannotDraw,
 	parseFountain,
 	renderPdf,
 	type Script,
@@ -225,5 +226,44 @@ describe("renderPdf", () => {
 			const doc = await PDFDocument.load(await renderPdf(script, format));
 			expect(doc.getPageCount()).toBe(layout(script, format).length + 1);
 		}
+	});
+});
+
+describe("linesPdfCannotDraw", () => {
+	it("finds the lines with characters Courier cannot draw, and which characters", async () => {
+		expect(
+			await linesPdfCannotDraw([
+				"INT. HALL - DAY",
+				"Café, naïve, “quoted” – fine.",
+				"राम दरवाज़ा खोलता है।",
+				"",
+				"Mei says 你好 twice: 你好.",
+			]),
+		).toEqual([
+			{
+				text: "राम दरवाज़ा खोलता है।",
+				characters: [
+					"र",
+					"ा",
+					"म",
+					"द",
+					"व",
+					"ज",
+					"़",
+					"ख",
+					"ो",
+					"ल",
+					"त",
+					"ह",
+					"ै",
+					"।",
+				],
+			},
+			{ text: "Mei says 你好 twice: 你好.", characters: ["你", "好"] },
+		]);
+	});
+
+	it("finds nothing in Latin text", async () => {
+		expect(await linesPdfCannotDraw(["ÀÉÎÕÜ ß œ € … ‘’"])).toEqual([]);
 	});
 });

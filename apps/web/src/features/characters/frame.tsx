@@ -444,7 +444,7 @@ export function useCharacterFrameActions({
 				title="Update the script too?"
 				description={
 					renaming?.step === "script"
-						? `Change every ${normalizeCharacterName(renaming.from)} cue in the script to ${normalizeCharacterName(renaming.to)}. Extensions such as (V.O.) are kept. Dialogue and action are not changed.`
+						? `Change every ${normalizeCharacterName(renaming.from)} cue in the script to ${normalizeCharacterName(renaming.to)}. Extensions such as (V.O.) are kept. Dialogue and action are not changed. Undo in the script cannot reverse this.`
 						: undefined
 				}
 			>

@@ -162,3 +162,36 @@ test("a viewer can export the script but cannot import or download the archive",
 	);
 	expect(archive.status()).toBe(403);
 });
+
+test("a script with lines Courier cannot draw says which before the PDF is made", async ({
+	browser,
+}) => {
+	const writer = await signUp(browser, "Lekhak");
+	const projectId = await createProject(writer, "Ghar");
+	const { page } = writer;
+	await openScript(page, projectId);
+	await page.getByLabel("Script", { exact: true }).click();
+	await page.keyboard.type("int. ghar - raat");
+	await page.keyboard.press("Enter");
+	await page.keyboard.type("राम दरवाज़ा खोलता है।");
+	await expect(saveStatus(page)).toHaveText("Saved");
+
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await page.getByRole("menuitem", { name: "Export PDF" }).click();
+	const warning = page.getByRole("dialog", {
+		name: "Some lines would print as question marks",
+	});
+	await expect(warning).toContainText("covers Latin text only");
+	await expect(warning).toContainText("राम दरवाज़ा खोलता है।");
+	await expect(warning).not.toContainText("int. ghar - raat");
+	await warning.getByRole("button", { name: "Cancel" }).click();
+	await expect(warning).toHaveCount(0);
+
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await page.getByRole("menuitem", { name: "Export PDF" }).click();
+	const downloading = page.waitForEvent("download");
+	await page.getByRole("button", { name: "Export anyway" }).click();
+	const download = await downloading;
+	const bytes = await readFile(await download.path());
+	expect(bytes.subarray(0, 4).toString("latin1")).toBe("%PDF");
+});

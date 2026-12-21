@@ -296,8 +296,10 @@ accepts, the suggestion is discarded, because it no longer matches.
 ### The provider interface
 
 The server talks to a model through one small interface, `ReaderModel` in `model/types.ts`:
-stream text, generate a structured object, describe an image, transcribe audio, list models, and
-report a context length. There are three implementations, chosen by the admin's connection:
+stream text, generate a structured object, describe an image, transcribe audio, list models,
+report a context length, and say whether the model reads images (from the provider's model list,
+cached for an hour; true when the list does not say). There are three implementations, chosen by
+the admin's connection:
 
 - `openrouter.ts`: OpenRouter, through the AI SDK. Every request asks OpenRouter to avoid
   providers that store or train on prompts.

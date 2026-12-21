@@ -29,6 +29,9 @@ describe("shortcut sheet", () => {
 		const desk = within(sheet).getByRole("region", { name: "Desk" });
 		for (const tool of ["Select", "Text", "Draw", "Arrow", "Character"])
 			expect(within(desk).getByText(tool)).toBeInTheDocument();
+		expect(
+			within(desk).getByText("Resize the selected item"),
+		).toBeInTheDocument();
 		// Every shortcut is drawn as key caps.
 		expect(sheet.querySelectorAll("kbd").length).toBeGreaterThan(20);
 
@@ -85,7 +88,9 @@ describe("shortcut sheet", () => {
 		mockFetch({
 			...signedIn,
 			"GET /api/projects": { body: { projects: [] } },
-			"GET /api/reader": () => ({ body: { ...reader, transcription: false } }),
+			"GET /api/reader": () => ({
+				body: { ...reader, transcription: false, images: true },
+			}),
 		});
 		renderAt("/");
 		await screen.findByRole("heading", { name: "Projects" });

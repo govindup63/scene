@@ -168,3 +168,36 @@ export function layoutArrows(nodes: DeskNode[]): DeskNode[] {
 	});
 	return changed ? next : nodes;
 }
+
+const RESIZE_KEYS: Record<string, { w: number; h: number }> = {
+	ArrowRight: { w: 1, h: 0 },
+	ArrowLeft: { w: -1, h: 0 },
+	ArrowDown: { w: 0, h: 1 },
+	ArrowUp: { w: 0, h: -1 },
+};
+
+// The size after one keyboard resize step: Right and Down grow the item, Left and Up shrink it,
+// 8 at a time or 32 with Shift. The top-left corner stays put. An image keeps its proportions.
+export function resizeByKey(
+	size: { w: number; h: number },
+	key: string,
+	large: boolean,
+	limits: { minWidth: number; minHeight: number; keepAspectRatio: boolean },
+): { w: number; h: number } | null {
+	const direction = RESIZE_KEYS[key];
+	if (!direction) return null;
+	const step = large ? 32 : 8;
+	if (limits.keepAspectRatio) {
+		const ratio = size.w / size.h;
+		if (direction.w !== 0) {
+			const w = Math.max(limits.minWidth, size.w + direction.w * step);
+			return { w, h: Math.round(w / ratio) };
+		}
+		const h = Math.max(limits.minHeight, size.h + direction.h * step);
+		return { w: Math.round(h * ratio), h };
+	}
+	return {
+		w: Math.max(limits.minWidth, size.w + direction.w * step),
+		h: Math.max(limits.minHeight, size.h + direction.h * step),
+	};
+}

@@ -399,6 +399,12 @@ describe("the selection actions", () => {
 		);
 	});
 
+	it("does not offer Describe when the model cannot read images", async () => {
+		renderActions(imageItem(), { reader: { ...on, images: false } });
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(screen.queryByRole("button", { name: /Describe/ })).toBeNull();
+	});
+
 	it("offers Transcribe on audio only when transcription is available", async () => {
 		renderActions(audioItem(), { reader: { ...on, transcription: false } });
 		await new Promise((resolve) => setTimeout(resolve, 50));
@@ -570,6 +576,18 @@ describe("describing a whole board", () => {
 		);
 		await waitFor(() => expect(describes).toHaveLength(2));
 		expect(await screen.findByText("Described 2 images.")).toBeInTheDocument();
+	});
+
+	it("has no Describe all images when the model cannot read images", async () => {
+		deskApp({
+			reader: { ...on, images: false },
+			setup: (store) => {
+				addImage(store, 0, "one.png");
+			},
+		});
+		await screen.findByRole("heading", { name: "Desk", level: 2 });
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(screen.queryByRole("button", { name: "Board options" })).toBeNull();
 	});
 
 	it("shows Describing 1 of 2 with a Stop button while it works", async () => {

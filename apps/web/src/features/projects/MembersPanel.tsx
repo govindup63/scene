@@ -1,12 +1,19 @@
 import { ROLES, type Role } from "@scene/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserMinus, UserPlus } from "lucide-react";
+import { ChevronDown, UserMinus, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
 import { useNavigate } from "react-router";
 import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { IconButton } from "../../components/IconButton";
+import {
+	Menu,
+	MenuContent,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuTrigger,
+} from "../../components/Menu";
 import { Skeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/toast";
 import { Busy, ErrorText, formatDate } from "../../components/ui";
@@ -203,6 +210,12 @@ function MemberList() {
 	);
 }
 
+const ROLE_LABELS: Record<Role, string> = {
+	owner: "Owner",
+	editor: "Editor",
+	viewer: "Viewer",
+};
+
 function RoleSelect({
 	label,
 	value,
@@ -214,26 +227,32 @@ function RoleSelect({
 	onChange: (role: Role) => void;
 	disabled?: boolean;
 }) {
-	const id = useId();
 	return (
-		<>
-			<label htmlFor={id} className="sr-only">
-				{label}
-			</label>
-			<select
-				id={id}
-				value={value}
-				disabled={disabled}
-				onChange={(event) => onChange(event.target.value as Role)}
-				className="field-control w-auto capitalize"
-			>
-				{[...ROLES].reverse().map((role) => (
-					<option key={role} value={role}>
-						{role}
-					</option>
-				))}
-			</select>
-		</>
+		<Menu>
+			<MenuTrigger asChild>
+				<Button size="sm" aria-label={label} disabled={disabled}>
+					{ROLE_LABELS[value]}
+					<ChevronDown
+						aria-hidden
+						size={16}
+						strokeWidth={1.5}
+						className="-mr-1 text-ink-2"
+					/>
+				</Button>
+			</MenuTrigger>
+			<MenuContent className="min-w-36">
+				<MenuRadioGroup
+					value={value}
+					onValueChange={(next) => onChange(next as Role)}
+				>
+					{[...ROLES].reverse().map((role) => (
+						<MenuRadioItem key={role} value={role}>
+							{ROLE_LABELS[role]}
+						</MenuRadioItem>
+					))}
+				</MenuRadioGroup>
+			</MenuContent>
+		</Menu>
 	);
 }
 

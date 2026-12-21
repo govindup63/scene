@@ -60,6 +60,60 @@ for (const size of [
 	});
 }
 
+test("at 1024 wide and below, nothing in the bar overlaps and a panel over the page can always be closed", async ({
+	browser,
+}) => {
+	const person = await signUp(browser, "Narrow");
+	const { page } = person;
+	const projectId = await createProject(person, "A Long Project Name Here");
+	await openScript(page, projectId);
+	await scriptEditor(page).click();
+	await page.keyboard.type("Meera waits by the window.");
+	await expect(saveStatus(page)).toHaveText("Saved");
+	const bar = page.getByRole("banner");
+	const margin = page.getByRole("complementary", { name: "Margin" });
+	for (const [width, height] of [
+		[1024, 640],
+		[900, 640],
+		[768, 600],
+		[700, 600],
+	] as const) {
+		await page.setViewportSize({ width, height });
+		const centre = await bar
+			.getByRole("navigation", { name: "Project" })
+			.boundingBox();
+		const share = await bar
+			.getByRole("button", { name: "Share" })
+			.boundingBox();
+		if (!centre || !share) throw new Error("bar not laid out");
+		expect(centre.x + centre.width, `${width}x${height}`).toBeLessThanOrEqual(
+			share.x,
+		);
+
+		const toggle = page.getByRole("button", { name: "Margin", exact: true });
+		if ((await toggle.getAttribute("aria-pressed")) !== "true")
+			await toggle.click();
+		await expect(margin).toBeVisible();
+		if ((await margin.getAttribute("data-drawer")) === "true") {
+			// Over the page, it says how to close it, and Escape does.
+			await expect(
+				margin.getByRole("button", { name: "Close margin" }),
+			).toBeInViewport();
+			// Escape works with the cursor in the script.
+			await scriptEditor(page).getByText("Meera waits").click();
+			await page.keyboard.press("Escape");
+			await expect(margin).toHaveCount(0);
+		} else {
+			const sheet = await page.locator(".script-page").boundingBox();
+			const side = await margin.boundingBox();
+			if (!sheet || !side) throw new Error("not laid out");
+			expect(sheet.x + sheet.width).toBeLessThanOrEqual(side.x);
+			await toggle.click();
+			await expect(margin).toHaveCount(0);
+		}
+	}
+});
+
 test("a dialog opened on the script page is drawn above the editor toolbar and the bar", async ({
 	browser,
 }) => {

@@ -29,7 +29,7 @@ async function listModels(
 		id: model.id,
 		name: model.id,
 		contextLength: model.max_model_len ?? model.context_length ?? null,
-		acceptsImages: false,
+		acceptsImages: null,
 		acceptsAudio: false,
 	}));
 }

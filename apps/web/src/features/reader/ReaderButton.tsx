@@ -26,7 +26,7 @@ export function ReaderButton({
 	onToggle: () => void;
 	setupOpen: boolean;
 	onSetupOpenChange: (open: boolean) => void;
-	// Open notes, filled in by the notes (Wave B).
+	// How many notes are open in the script, shown on the button.
 	count?: number;
 }) {
 	if (presence === "none") return null;

@@ -7,23 +7,23 @@
 check`, `bun run test`, and `bun run e2e` pass at the end of each wave; with no model connected,
 every existing test still passes unchanged.
 
-## Wave A: two agents in parallel
+## Wave A: server and client foundation, in parallel
 
 **Server (`packages/shared/src/reader.ts`, `apps/server/src/reader/`, `apps/server/tests/reader-*`)**
 
-- [ ] R01 `packages/shared/src/reader.ts` first: schemas and types for every request, response, event, reference, note, and the stateless message in the contract
-- [ ] R02 Migration and settings: `reader_settings`, project switch columns, `reader_usage`; key encryption; admin routes; project switch routes with broadcast (US1)
-- [ ] R03 `ReaderModel` interface with OpenRouter, OpenAI-compatible, and scripted implementations; model list; connection test; privacy preference on OpenRouter requests
-- [ ] R04 The reading: script elements and board text from Yjs documents, labels, budget against the model's context length, the `read` summary (FR-011, FR-013, FR-014)
-- [ ] R05 References: label validation and Yjs relative positions (plan R3)
-- [ ] R06 Ask endpoint with streaming, references, stop on disconnect, usage, limit (US2)
-- [ ] R07 Notes endpoint: structured notes, anchors, written through the real-time server, no repeats of resolved or dismissed notes, no duplicates under concurrency (US3)
-- [ ] R08 Suggest endpoint: alternatives, rewrite, continue, as script elements (US4)
-- [ ] R09 Interview endpoint (US5)
-- [ ] R10 Describe and transcribe endpoints, writing to board documents (US6)
-- [ ] R11 Coverage endpoint (US7)
-- [ ] R12 Failure handling: unreachable, declined, key rejected, limit, too long (FR-042, FR-043); ten prompt-injection tests (SC-011); tests that nothing is sent when the switch is off (SC-010)
-- [ ] R13 The project archive includes Reader notes
+- [x] R01 `packages/shared/src/reader.ts` first: schemas and types for every request, response, event, reference, note, and the stateless message in the contract
+- [x] R02 Migration and settings: `reader_settings`, project switch columns, `reader_usage`; key encryption; admin routes; project switch routes with broadcast (US1)
+- [x] R03 `ReaderModel` interface with OpenRouter, OpenAI-compatible, and scripted implementations; model list; connection test; privacy preference on OpenRouter requests
+- [x] R04 The reading: script elements and board text from Yjs documents, labels, budget against the model's context length, the `read` summary (FR-011, FR-013, FR-014)
+- [x] R05 References: label validation and Yjs relative positions (plan R3)
+- [x] R06 Ask endpoint with streaming, references, stop on disconnect, usage, limit (US2)
+- [x] R07 Notes endpoint: structured notes, anchors, written through the real-time server, no repeats of resolved or dismissed notes, no duplicates under concurrency (US3)
+- [x] R08 Suggest endpoint: alternatives, rewrite, continue, as script elements (US4)
+- [x] R09 Interview endpoint (US5)
+- [x] R10 Describe and transcribe endpoints, writing to board documents (US6)
+- [x] R11 Coverage endpoint (US7)
+- [x] R12 Failure handling: unreachable, declined, key rejected, limit, too long (FR-042, FR-043); ten prompt-injection tests (SC-011); tests that nothing is sent when the switch is off (SC-010)
+- [x] R13 The project archive includes Reader notes
 
 **Client foundation (`apps/web/src/features/reader/`, `features/admin/ReaderSettings.tsx`)**
 
@@ -36,7 +36,7 @@ every existing test still passes unchanged.
 - [x] R26 The focus-mode ask field
 - [x] R27 Every failure sentence from DESIGN.md "When it goes wrong"
 
-## Wave B: two agents in parallel
+## Wave B: page features and Desk features, in parallel
 
 **Page features (`features/reader/notes/`, `features/reader/pencil/`)**
 
@@ -52,7 +52,7 @@ every existing test still passes unchanged.
 - [x] R42 Transcribe, shown only when available; transcript card joined to the audio card (US6)
 - [x] R43 Coverage from the Export menu; the report dialog; download as PDF and Markdown; pin to a board (US7)
 
-## Wave C: one agent
+## Wave C: end-to-end tests, proof, and documents
 
 - [x] R50 End-to-end tests for each user story against the scripted model
 - [x] R51 Proof per DESIGN.md: six window sizes, both themes, contrast including `pencil`, keyboard, reduced motion, on every Reader screen

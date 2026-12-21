@@ -56,6 +56,8 @@ export const SHORTCUT_GROUPS: { name: string; entries: Entry[] }[] = [
 		entries: [
 			...TOOLS.map((tool) => ({ label: tool.label, keys: [tool.key] })),
 			{ label: "Back to Select", keys: [DESK_KEYS.select] },
+			{ label: "Move the selected item", keys: [DESK_KEYS.move] },
+			{ label: "Resize the selected item", keys: [DESK_KEYS.resize] },
 			{ label: "Duplicate", keys: [DESK_KEYS.duplicate] },
 			{ label: "Delete", keys: DESK_KEYS.delete },
 			{ label: "Undo", keys: [DESK_KEYS.undo] },

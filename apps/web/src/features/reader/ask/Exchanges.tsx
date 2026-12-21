@@ -46,6 +46,30 @@ function paragraphs(answer: Segment[]): Segment[][] {
 	return out.filter((paragraph) => paragraph.length > 0);
 }
 
+type Piece =
+	| { type: "text"; text: string }
+	| { type: "ref"; ref: ReaderRef; after: string };
+
+// A full stop or a closing bracket right after a reference is drawn with it, so it cannot wrap
+// onto a line of its own.
+export function withTrailingPunctuation(paragraph: Segment[]): Piece[] {
+	const out: Piece[] = [];
+	for (const segment of paragraph) {
+		const last = out.at(-1);
+		if (segment.type === "text" && last?.type === "ref") {
+			const marks = segment.text.match(/^[.,;:!?)\]'"’”…]+/)?.[0] ?? "";
+			last.after = marks;
+			const rest = segment.text.slice(marks.length);
+			if (rest) out.push({ type: "text", text: rest });
+			continue;
+		}
+		out.push(
+			segment.type === "ref" ? { ...segment, after: "" } : { ...segment },
+		);
+	}
+	return out;
+}
+
 const chip =
 	"mx-0.5 inline-flex max-w-full cursor-pointer items-baseline rounded-control border border-rule-strong/50 px-1 align-baseline text-small text-ink hover:bg-ink/6 aria-disabled:cursor-default aria-disabled:text-muted aria-disabled:hover:bg-transparent";
 
@@ -155,12 +179,18 @@ export function Answer({
 					key={index}
 					className="text-body break-words whitespace-pre-line text-ink"
 				>
-					{paragraph.map((segment, at) =>
-						segment.type === "text" ? (
-							segment.text
+					{withTrailingPunctuation(paragraph).map((piece, at) =>
+						piece.type === "text" ? (
+							piece.text
+						) : piece.after ? (
+							// biome-ignore lint/suspicious/noArrayIndexKey: references have no id of their own
+							<span key={at} className="whitespace-nowrap">
+								<ReferenceChip reference={piece.ref} />
+								{piece.after}
+							</span>
 						) : (
 							// biome-ignore lint/suspicious/noArrayIndexKey: references have no id of their own
-							<ReferenceChip key={at} reference={segment.ref} />
+							<ReferenceChip key={at} reference={piece.ref} />
 						),
 					)}
 				</p>

@@ -1,5 +1,6 @@
 import {
 	elementsToPm,
+	linesPdfCannotDraw,
 	type PmDoc,
 	parseFountain,
 	pmToElements,
@@ -30,6 +31,19 @@ import { useProjectReader } from "../reader/state";
 import { usePageState } from "./context";
 import { fragmentToPm, replaceFragment } from "./fragment";
 import { readTitlePage, replaceTitlePage } from "./TitlePageEditor";
+import { type UnprintableLines, UnprintableNotice } from "./unprintable";
+
+// Every line of text the PDF would print: the title page's fields and each element.
+function printedLines(script: Script): string[] {
+	return [
+		...Object.values(script.titlePage).flatMap((value) =>
+			(value ?? "").split("\n"),
+		),
+		...script.elements.map((element) =>
+			element.content.map((run) => run.text).join(""),
+		),
+	];
+}
 
 export function currentScript(editor: Editor, doc: Y.Doc): Script {
 	return {
@@ -101,6 +115,10 @@ export function ExportMenu() {
 	const [importError, setImportError] = useState<unknown>(null);
 	const [exporting, setExporting] = useState(false);
 	const [coverageOpen, setCoverageOpen] = useState(false);
+	const [unprintable, setUnprintable] = useState<{
+		script: Script;
+		lines: UnprintableLines;
+	} | null>(null);
 	const { state: reader } = useProjectReader();
 
 	const onPage = editor !== null && doc !== null;
@@ -113,9 +131,17 @@ export function ExportMenu() {
 		return null;
 	}
 
+	// Courier cannot draw every script, so the writer is told which lines would print as question
+	// marks before the PDF is made, and chooses.
 	async function exportPdf() {
 		const current = script();
 		if (!current) return;
+		const lines = await linesPdfCannotDraw(printedLines(current));
+		if (lines.length > 0) setUnprintable({ script: current, lines });
+		else await makePdf(current);
+	}
+
+	async function makePdf(current: Script) {
 		setExporting(true);
 		try {
 			const bytes = await renderPdf(current, project.format);
@@ -245,6 +271,24 @@ export function ExportMenu() {
 					if (file) void chooseFile(file);
 				}}
 			/>
+			<Dialog
+				open={unprintable !== null}
+				onOpenChange={(open) => {
+					if (!open) setUnprintable(null);
+				}}
+				title="Some lines would print as question marks"
+			>
+				{unprintable ? (
+					<UnprintableNotice
+						lines={unprintable.lines}
+						onCancel={() => setUnprintable(null)}
+						onExport={() => {
+							setUnprintable(null);
+							void makePdf(unprintable.script);
+						}}
+					/>
+				) : null}
+			</Dialog>
 			<Dialog
 				open={pending !== null}
 				onOpenChange={(open) => {

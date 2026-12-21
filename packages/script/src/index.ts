@@ -1,7 +1,7 @@
 export { FORMATS } from "./formats";
 export { parseFountain, serializeFountain } from "./fountain";
 export { layout, pageCount } from "./layout";
-export { renderPdf } from "./pdf";
+export { linesPdfCannotDraw, renderPdf } from "./pdf";
 export {
 	elementsToPm,
 	type PmBlock,

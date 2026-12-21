@@ -165,6 +165,10 @@ test("renaming a character offers to update the script; deleting one leaves the 
 	await expect(page.getByRole("dialog")).toContainText(
 		"Update the script too?",
 	);
+	// The change happens in the background, outside the Page's own history.
+	await expect(page.getByRole("dialog")).toContainText(
+		"Undo in the script cannot reverse this.",
+	);
 	await page.getByRole("button", { name: "Update the script" }).click();
 	await expect(
 		page.getByText("Updated 1 cue in the script.").first(),

@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { IconButton } from "./IconButton";
 import { PortalContainer } from "./portal";
+import { escapeLeftByToast } from "./toast";
 
 // The control that opened the dialog. A dialog opened from a menu item goes back to the menu's
 // trigger, since the item is gone by the time the dialog closes.
@@ -69,6 +70,10 @@ export function Dialog({
 					onCloseAutoFocus={(event) => {
 						event.preventDefault();
 						if (returnTo.current?.isConnected) returnTo.current.focus();
+					}}
+					onKeyDown={(event) => {
+						if (event.key === "Escape" && escapeLeftByToast(event.nativeEvent))
+							onOpenChange(false);
 					}}
 					{...(description ? {} : { "aria-describedby": undefined })}
 					className={`fixed inset-x-0 top-[10vh] z-dialog mx-auto max-h-[80vh] outline-none w-[calc(100%-2rem)] animate-dialog-enter overflow-y-auto rounded-dialog border border-rule bg-raised p-6 text-ink shadow-overlay ${size === "lg" ? "max-w-2xl" : "max-w-md"}`}

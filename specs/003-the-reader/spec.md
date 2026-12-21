@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-20
 
-**Status**: Approved by the owner on 2026-12-20, with OpenRouter as the hosted provider
+**Status**: Approved by the maintainer on 2026-12-20, with OpenRouter as the hosted provider
 
 **Input**: User description: "Now let's work on AI native features. Come up with features that fit best, then match the UI/UX (that is max priority), and then start implementing it like we did before."
 
@@ -452,7 +452,7 @@ parts, refers only to things in the script, and can be downloaded.
   of what was left out.
 - **Two kinds of connection in this version**: OpenRouter (hosted, with a key, giving a choice
   of models from many providers) and any server that speaks the OpenAI-compatible chat protocol,
-  which covers models run locally. OpenRouter is the owner's choice for now. The code keeps the
+  which covers models run locally. OpenRouter is the maintainer's choice for now. The code keeps the
   provider behind one interface so a direct connection to a single provider can be added later.
   The quality targets (SC-004 to SC-006) are measured against a current Claude model through
   OpenRouter. A smaller or local model may fall short of them, and the admin page says so.

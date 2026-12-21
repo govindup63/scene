@@ -12,3 +12,10 @@ extensions/*/local-config.yml
 # Execution consent is stored separately in the user's local trust registry.
 integrations/packages/
 integrations/packages.json
+
+# Which coding assistant a contributor connected Spec Kit to is their own setup, not the
+# project's.
+integration.json
+init-options.json
+integrations/
+workflows/

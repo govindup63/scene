@@ -83,8 +83,11 @@ export interface SdkModelOptions {
 	cacheKey: string;
 }
 
-const contextLengths = new Map<string, { value: number; until: number }>();
-const CONTEXT_CACHE_MS = 60 * 60 * 1000;
+const modelInfos = new Map<
+	string,
+	{ value: ReaderModelInfo | null; until: number }
+>();
+const MODEL_INFO_CACHE_MS = 60 * 60 * 1000;
 
 export function createSdkModel(options: SdkModelOptions): ReaderModel {
 	const model = options.languageModel(options.modelId);
@@ -111,24 +114,34 @@ export function createSdkModel(options: SdkModelOptions): ReaderModel {
 		}
 	}
 
+	// The provider's entry for this model, cached for an hour. Undefined when the list could not
+	// be fetched, which is not cached, so the next request asks again.
+	async function info(): Promise<ReaderModelInfo | null | undefined> {
+		const key = `${options.cacheKey}|${options.modelId}`;
+		const cached = modelInfos.get(key);
+		if (cached && cached.until > Date.now()) return cached.value;
+		try {
+			const value =
+				(await options.listModels()).find(
+					(entry) => entry.id === options.modelId,
+				) ?? null;
+			modelInfos.set(key, { value, until: Date.now() + MODEL_INFO_CACHE_MS });
+			return value;
+		} catch {
+			return undefined;
+		}
+	}
+
 	return {
 		modelId: options.modelId,
 
+		// An unknown length falls back to a conservative one; the reading says what it left out.
 		async contextLength() {
-			const key = `${options.cacheKey}|${options.modelId}`;
-			const cached = contextLengths.get(key);
-			if (cached && cached.until > Date.now()) return cached.value;
-			let value = FALLBACK_CONTEXT_LENGTH;
-			try {
-				const found = (await options.listModels()).find(
-					(info) => info.id === options.modelId,
-				);
-				if (found?.contextLength) value = found.contextLength;
-			} catch {
-				// An unknown length falls back to a conservative one; the reading says what it left out.
-			}
-			contextLengths.set(key, { value, until: Date.now() + CONTEXT_CACHE_MS });
-			return value;
+			return (await info())?.contextLength ?? FALLBACK_CONTEXT_LENGTH;
+		},
+
+		async acceptsImages() {
+			return (await info())?.acceptsImages !== false;
 		},
 
 		async *streamText(call: ReaderCall): ReaderTextStream {

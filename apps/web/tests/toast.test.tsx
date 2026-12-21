@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it } from "vitest";
+import { Dialog } from "../src/components/Dialog";
 import { ToastProvider, useToast } from "../src/components/toast";
 
 function Trigger({
@@ -15,6 +17,18 @@ function Trigger({
 		<button type="button" onClick={() => toast(message, tone)}>
 			Show
 		</button>
+	);
+}
+
+function DialogWithToast() {
+	const [open, setOpen] = useState(true);
+	const toast = useToast();
+	return (
+		<Dialog open={open} onOpenChange={setOpen} title="Share">
+			<button type="button" onClick={() => toast("Link copied.")}>
+				Copy
+			</button>
+		</Dialog>
 	);
 }
 
@@ -75,5 +89,21 @@ describe("toasts", () => {
 		await waitFor(() =>
 			expect(screen.queryByText("Imported Monsoon.")).not.toBeInTheDocument(),
 		);
+	});
+
+	it("leave Escape to an open dialog", async () => {
+		render(
+			<ToastProvider>
+				<DialogWithToast />
+			</ToastProvider>,
+		);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "Copy" }));
+		await waitFor(() => toastFor("Link copied."));
+		await user.keyboard("{Escape}");
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+		);
+		expect(toastFor("Link copied.")).toBeInTheDocument();
 	});
 });

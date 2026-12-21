@@ -1,4 +1,5 @@
 import * as RadixMenu from "@radix-ui/react-dropdown-menu";
+import { Check } from "lucide-react";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 import { Shortcut } from "./KeyCap";
 import { usePortalContainer } from "./portal";
@@ -6,6 +7,7 @@ import { usePortalContainer } from "./portal";
 export const Menu = RadixMenu.Root;
 export const MenuTrigger = RadixMenu.Trigger;
 export const MenuGroup = RadixMenu.Group;
+export const MenuRadioGroup = RadixMenu.RadioGroup;
 
 export function MenuContent({
 	align = "end",
@@ -57,6 +59,24 @@ export function MenuItem({
 			<span className="flex-1">{children}</span>
 			{shortcut ? <Shortcut keys={shortcut} className="ml-6" /> : null}
 		</RadixMenu.Item>
+	);
+}
+
+// One of a set of exclusive choices, with a check beside the chosen one.
+export function MenuRadioItem({
+	className = "",
+	children,
+	...props
+}: ComponentPropsWithRef<typeof RadixMenu.RadioItem>) {
+	return (
+		<RadixMenu.RadioItem className={`menu-item ${className}`} {...props}>
+			<span aria-hidden className="flex w-4 text-ink-2">
+				<RadixMenu.ItemIndicator>
+					<Check size={16} strokeWidth={1.5} />
+				</RadixMenu.ItemIndicator>
+			</span>
+			<span className="flex-1">{children}</span>
+		</RadixMenu.RadioItem>
 	);
 }
 

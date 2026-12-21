@@ -73,6 +73,7 @@ export function BoardSurface(props: {
 	canEdit: boolean;
 	projectId: string;
 	boardId: string;
+	loaded: boolean;
 }) {
 	return (
 		<ReactFlowProvider>
@@ -86,15 +87,18 @@ function Surface({
 	canEdit,
 	projectId,
 	boardId,
+	loaded,
 }: {
 	store: BoardStore;
 	canEdit: boolean;
 	projectId: string;
 	boardId: string;
+	// Whether the board's content has arrived: from the server, or from this device when offline.
+	loaded: boolean;
 }) {
 	const items = useBoardItems(store);
 	const toast = useToast();
-	const { screenToFlowPosition } = useReactFlow();
+	const { screenToFlowPosition, fitView } = useReactFlow();
 	const wrapper = useRef<HTMLDivElement>(null);
 	const fileInput = useRef<HTMLInputElement>(null);
 	const pointer = useRef<{ x: number; y: number } | null>(null);
@@ -108,7 +112,9 @@ function Surface({
 	const [uploading, setUploading] = useState(0);
 	const [tooLarge, setTooLarge] = useState<string | null>(null);
 	const focus = useFocusParam(store);
-	const [initialFit] = useState(() => items.length > 0 && !focus.focusing);
+	// The board fits its view once, when its content has arrived. Fitting to this device's copy
+	// alone could frame part of the board when edits made elsewhere are still on their way.
+	const fitted = useRef(focus.focusing);
 	const nodesRef = useRef(nodes);
 	nodesRef.current = nodes;
 
@@ -123,6 +129,13 @@ function Surface({
 			layoutArrows(syncNodes(previous, items, deskNodeTypes, arrivals)),
 		);
 	}, [items]);
+
+	useEffect(() => {
+		if (!loaded || fitted.current) return;
+		fitted.current = true;
+		if (store.getItems().length > 0)
+			void fitView({ padding: FIT_PADDING, maxZoom: 1 });
+	}, [loaded, fitView, store]);
 
 	const selectWhenAdded = useCallback((ids: string[]) => {
 		for (const id of ids) pendingSelect.current.add(id);
@@ -386,8 +399,6 @@ function Surface({
 						onlyRenderVisibleElements
 						minZoom={0.1}
 						maxZoom={4}
-						fitView={initialFit}
-						fitViewOptions={{ maxZoom: 1, padding: FIT_PADDING }}
 					>
 						<DotGrid />
 						<ZoomCluster />

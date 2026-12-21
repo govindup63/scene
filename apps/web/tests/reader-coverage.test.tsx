@@ -353,6 +353,27 @@ describe("coverage from the Export menu", () => {
 		expect(within(dialog).queryByRole("button", { name: "Stop" })).toBeNull();
 	});
 
+	it("says which lines Courier cannot draw before making the PDF", async () => {
+		const { calls } = renderExport();
+		const { user, dialog } = await openCoverage();
+		await waitFor(() => expect(calls).toHaveLength(1));
+		const stream = calls[0]?.stream as LiveStream;
+		stream.send(readEvent);
+		stream.send({ type: "section", name: "logline" });
+		stream.send({ type: "text", delta: "राम दरवाज़ा खोलता है।" });
+		finishReport(stream);
+		await user.click(
+			await within(dialog).findByRole("button", { name: /Download/ }),
+		);
+		await user.click(await screen.findByRole("menuitem", { name: "PDF" }));
+		const notice = await within(dialog).findByRole("alert");
+		expect(notice).toHaveTextContent("covers Latin text only");
+		expect(notice).toHaveTextContent("राम दरवाज़ा खोलता है।.");
+		expect(notice).not.toHaveTextContent("Meera finds a key.");
+		await user.click(within(notice).getByRole("button", { name: "Cancel" }));
+		expect(within(dialog).queryByRole("alert")).toBeNull();
+	});
+
 	it("shows the server's sentence for a script too short to cover", async () => {
 		const { calls } = renderExport();
 		const { dialog } = await openCoverage();

@@ -309,6 +309,12 @@ export function createScriptedModel(modelId: string): ReaderModel {
 			);
 		},
 
+		async acceptsImages() {
+			return (
+				MODELS.find((model) => model.id === modelId)?.acceptsImages !== false
+			);
+		},
+
 		async *streamText(call: ReaderCall): ReaderTextStream {
 			const entry = record(call, null);
 			failEarly(call);

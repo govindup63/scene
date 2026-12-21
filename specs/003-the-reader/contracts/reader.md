@@ -19,8 +19,8 @@ provider unreachable or failed), `reader_declined` (422), `reader_too_long` is n
 
 | Method and path | Who | Body | Response |
 |---|---|---|---|
-| GET `/api/reader` | signed in | | `{ connected, providerLabel, model, transcription }` |
-| GET `/api/admin/reader` | admin | | `{ kind, baseUrl, model, keyLast4, transcriptionModel, monthlyTokenLimit, lastTest: { at, ok, message } or null, scriptedAllowed }` |
+| GET `/api/reader` | signed in | | `{ connected, providerLabel, model, transcription, images }` |
+| GET `/api/admin/reader` | admin | | `{ kind, baseUrl, model, keyLast4, transcriptionModel, monthlyTokenLimit, lastTest: { at, ok, message } or null, scriptedAllowed, keyUnreadable }` |
 | PUT `/api/admin/reader` | admin | `{ kind: "openrouter" or "openai_compatible" or null, baseUrl?, apiKey?, model?, transcriptionModel?, monthlyTokenLimit? }` | same as GET. `apiKey` omitted keeps the saved key; `kind: null` disconnects and deletes the key |
 | POST `/api/admin/reader/test` | admin | | `{ ok, message }`; sends one tiny request to the model |
 | GET `/api/admin/reader/models` | admin | | `{ models: [{ id, name, contextLength, acceptsImages, acceptsAudio }] }` from the provider |
@@ -35,7 +35,7 @@ key optional), and, only when the server runs with `SCENE_READER_SCRIPTED=1`, `s
 
 | Method and path | Minimum role | Body | Response |
 |---|---|---|---|
-| GET `/api/projects/:id/reader` | viewer | | `{ connected, enabled, canUse, providerLabel, model, destination, transcription, enabledBy: { name } or null }` |
+| GET `/api/projects/:id/reader` | viewer | | `{ connected, enabled, canUse, providerLabel, model, destination, transcription, images, enabledBy: { name } or null }` |
 | PUT `/api/projects/:id/reader` | owner | `{ enabled }` | same as GET |
 
 `destination` is the sentence fragment the consent line uses, for example "OpenRouter, which
@@ -176,6 +176,16 @@ These settle points the contract above left open. The server implements them; cl
 - **The archive** gains `reader-notes.json` when the project has notes.
 - **Usage** rows outlive their project, and the limit counts input plus output tokens per UTC
   calendar month.
+- **Images.** `images` is false only when the connected model is known not to read images: its
+  entry in the provider's model list says so. Clients then offer no Describe and no Describe all
+  images. OpenAI-compatible servers do not say what a model takes, so their models list
+  `acceptsImages: null` and `images` stays true. The list is cached for an hour per model; a
+  list that cannot be fetched counts as true and is asked for again next time.
+- **A key that can no longer be read.** The saved key is encrypted with a key made from
+  `AUTH_SECRET`. If that secret changes, the key cannot be decrypted: the instance counts as not
+  connected (`reader_not_connected` for every request, never a server error),
+  `keyUnreadable` is true in the admin settings, and the connection test says the key must be
+  entered again. Saving a new key clears it.
 - **`scriptedAllowed`** in the admin settings is true when the server runs with
   `SCENE_READER_SCRIPTED=1`, so the admin page offers the scripted kind only where saving it would
   work.

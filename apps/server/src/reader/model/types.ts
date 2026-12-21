@@ -36,6 +36,8 @@ export type ReaderTextStream = AsyncGenerator<string, ReaderUsage>;
 export interface ReaderModel {
 	readonly modelId: string;
 	contextLength(): Promise<number>;
+	// False only when the provider's model list says the model takes no images.
+	acceptsImages(): Promise<boolean>;
 	streamText(call: ReaderCall): ReaderTextStream;
 	generateObject<T>(
 		call: ReaderCall,

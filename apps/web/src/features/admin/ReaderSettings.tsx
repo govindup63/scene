@@ -85,7 +85,8 @@ function Connection({
 			saved.scriptedAllowed ||
 			saved.kind === "scripted",
 	);
-	const keySaved = saved.keyLast4 !== null && kind === saved.kind;
+	const keySaved =
+		saved.keyLast4 !== null && kind === saved.kind && !saved.keyUnreadable;
 
 	function submit(event: FormEvent) {
 		event.preventDefault();
@@ -110,6 +111,12 @@ function Connection({
 
 	return (
 		<form onSubmit={submit} className="flex flex-col gap-6">
+			{saved.keyUnreadable ? (
+				<p role="alert" className="text-body text-danger">
+					The saved key can no longer be read, because the instance secret
+					(AUTH_SECRET) has changed. Enter the key again and save.
+				</p>
+			) : null}
 			<fieldset className="flex flex-col gap-2">
 				<legend className="mb-1.5 text-label text-ink">Provider</legend>
 				{kinds.map((option) => (
@@ -228,6 +235,7 @@ function ModelPicker({
 		});
 	}, [models.data, search]);
 	const audio = (models.data ?? []).filter((option) => option.acceptsAudio);
+	const chosen = models.data?.find((option) => option.id === model);
 
 	function submit(event: FormEvent) {
 		event.preventDefault();
@@ -296,6 +304,12 @@ function ModelPicker({
 							</label>
 						))}
 					</div>
+				) : null}
+				{chosen?.acceptsImages === false ? (
+					<p className="max-w-md text-small text-ink-2">
+						This model cannot read images, so the Reader does not offer Describe
+						on the Desk.
+					</p>
 				) : null}
 				<p className="max-w-md text-small text-muted">
 					Scene's quality targets are measured with a current Claude model.

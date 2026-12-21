@@ -50,9 +50,14 @@ against a real one yet (see "Known gaps").
 
 These are things Scene does not do today that people will expect:
 
-- PDF export draws text with the PDF standard Courier font, which has no glyphs outside Latin
-  script. Scripts in Devanagari, Arabic, Chinese, and other scripts do not export to PDF
-  correctly yet.
+- PDF export, of the script and of coverage, draws text with the PDF standard Courier font, which
+  covers Western European characters only. Before exporting, Scene lists the lines it cannot draw
+  and asks whether to export anyway, with those characters printed as question marks. A real fix
+  needs a font with the missing glyphs embedded in the PDF (pdf-lib can embed a TrueType font
+  through fontkit), a choice of font per script, since no one monospaced font covers them all,
+  and text shaping for scripts such as Devanagari and Arabic, whose letters join and reorder.
+  pdf-lib does not shape text, so that part needs a shaping engine such as HarfBuzz or a
+  different way of making the PDF.
 - Phones and tablets can read a script but are not a writing target.
 - Safari and Firefox have not been tested. The end-to-end suite runs in Chromium only.
 - There is no email. Invitations and password reset links are links that the owner or admin

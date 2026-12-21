@@ -11,13 +11,14 @@ import { useDeskJobs } from "./jobs";
 
 const icon = { size: 16, strokeWidth: 1.5 } as const;
 
-// What the Reader can do with this item for this person: describe an image, or transcribe audio
-// where a transcription model is connected. Nothing for viewers, or when the Reader is off.
+// What the Reader can do with this item for this person: describe an image where the model reads
+// images, or transcribe audio where a transcription model is connected. Nothing for viewers, or
+// when the Reader is off.
 function useItemActions(item: DeskItem) {
 	const { canEdit } = useDesk();
 	const { state } = useProjectReader();
 	if (!canEdit || !state?.canUse) return null;
-	if (item.type === "image") return "describe" as const;
+	if (item.type === "image" && state.images) return "describe" as const;
 	if (item.type === "audio" && state.transcription)
 		return "transcribe" as const;
 	return null;

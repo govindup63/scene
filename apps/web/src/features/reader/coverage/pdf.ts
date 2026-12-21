@@ -41,6 +41,16 @@ export function proseLines(text: string, width: number): string[] {
 
 type Row = { text: string; bold: boolean };
 
+// Every paragraph the coverage PDF prints, for checking before it is made.
+export function coverageLines(report: CoverageReport): string[] {
+	return [
+		report.title.toUpperCase(),
+		...report.sections.flatMap((section) =>
+			sectionText(section.segments).split("\n"),
+		),
+	];
+}
+
 export async function coveragePdf(report: CoverageReport): Promise<Uint8Array> {
 	const doc = await PDFDocument.create();
 	doc.setTitle(`${report.title}: coverage`);

@@ -82,9 +82,23 @@ describe("members panel", () => {
 			within(dialog).getByRole("button", { name: "Invite people" }),
 		).toBeInTheDocument();
 
-		await user.selectOptions(
-			within(dialog).getByLabelText("Role for Ben"),
-			"viewer",
+		const ben = within(dialog).getByRole("button", { name: "Role for Ben" });
+		expect(ben).toHaveTextContent("Editor");
+		// The app's own menu, not the system's dropdown.
+		expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+		await user.click(ben);
+		const roles = await screen.findByRole("menu");
+		expect(
+			within(roles)
+				.getAllByRole("menuitemradio")
+				.map((item) => [item.textContent, item.getAttribute("aria-checked")]),
+		).toEqual([
+			["Owner", "false"],
+			["Editor", "true"],
+			["Viewer", "false"],
+		]);
+		await user.click(
+			within(roles).getByRole("menuitemradio", { name: "Viewer" }),
 		);
 		await user.click(
 			within(dialog).getByRole("button", { name: "Remove Chitra" }),
@@ -129,9 +143,11 @@ describe("members panel", () => {
 		});
 		renderAt("/p/p1/script");
 		const { user, dialog } = await openMembers();
-		await user.selectOptions(
-			within(dialog).getByLabelText("Role for Asha (you)"),
-			"editor",
+		await user.click(
+			within(dialog).getByRole("button", { name: "Role for Asha (you)" }),
+		);
+		await user.click(
+			await screen.findByRole("menuitemradio", { name: "Editor" }),
 		);
 		expect(
 			await screen.findByText("A project needs at least one owner."),
@@ -147,7 +163,9 @@ describe("members panel", () => {
 			});
 			renderAt("/p/p1/script");
 			const { user, dialog } = await openMembers();
-			expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+			expect(
+				within(dialog).queryByRole("button", { name: /^Role for/ }),
+			).not.toBeInTheDocument();
 			expect(
 				within(dialog).queryByRole("button", { name: /^Remove/ }),
 			).not.toBeInTheDocument();
@@ -192,7 +210,9 @@ describe("invite dialog", () => {
 		);
 		const invite = await screen.findByRole("dialog", { name: "Invite people" });
 		await user.type(within(invite).getByLabelText(/Email/), "eve@example.com");
-		await user.selectOptions(within(invite).getByLabelText("Role"), "editor");
+		const role = within(invite).getByRole("group", { name: "Role" });
+		expect(within(role).getByRole("radio", { name: /Viewer/ })).toBeChecked();
+		await user.click(within(role).getByRole("radio", { name: /Editor/ }));
 		await user.click(
 			within(invite).getByRole("button", { name: "Create link" }),
 		);

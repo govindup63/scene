@@ -23,7 +23,7 @@ function undescribed(store: BoardStore): string[] {
 }
 
 // The board's menu in the board bar. Its one item is the Reader's, so it is there only for
-// editors and owners while the Reader is on.
+// editors and owners while the Reader is on, with a model that reads images.
 export function BoardMenu({
 	store,
 	boardId,
@@ -37,7 +37,7 @@ export function BoardMenu({
 	const { state } = useProjectReader();
 	const items = useBoardItems(store);
 	const { jobs, all } = useDeskJobs(project.id, boardId);
-	if (!canEdit || !state?.canUse) return null;
+	if (!canEdit || !state?.canUse || !state.images) return null;
 	const waiting = items.some(
 		(item) => item.type === "image" && !(item.description ?? "").trim(),
 	);

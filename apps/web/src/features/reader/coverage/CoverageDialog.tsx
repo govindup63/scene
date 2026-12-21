@@ -1,3 +1,4 @@
+import { linesPdfCannotDraw } from "@scene/script";
 import type { ReaderRef } from "@scene/shared";
 import { boardDocName } from "@scene/shared";
 import { useQuery } from "@tanstack/react-query";
@@ -28,13 +29,17 @@ import { createBoardStore } from "../../desk/store";
 import { usePageState } from "../../page/context";
 import { download, fileBase } from "../../page/io";
 import { useWhitePage } from "../../page/sheet";
+import {
+	type UnprintableLines,
+	UnprintableNotice,
+} from "../../page/unprintable";
 import { useProject } from "../../projects/ProjectContext";
 import type { Segment } from "../ask/conversation";
 import { ReaderLabel, ReferenceChip, readLine } from "../ask/Exchanges";
 import { followScriptRef } from "../ask/references";
 import { noteHeight } from "../interview/keep";
 import { type CoverageReport, CoverageRun } from "./coverage";
-import { coveragePdf } from "./pdf";
+import { coverageLines, coveragePdf } from "./pdf";
 import { coverageCardText, coverageMarkdown, SECTION_TITLES } from "./report";
 
 const CARD_WIDTH = 320;
@@ -108,6 +113,7 @@ export function CoverageDialog({
 		null,
 	);
 	const [pinned, setPinned] = useState<string | null>(null);
+	const [unprintable, setUnprintable] = useState<UnprintableLines | null>(null);
 	const following = useRef<ReaderRef | null>(null);
 	const downloadButton = useRef<HTMLButtonElement>(null);
 	const boards = useQuery({
@@ -179,6 +185,12 @@ export function CoverageDialog({
 	}
 
 	async function downloadPdf() {
+		const lines = await linesPdfCannotDraw(coverageLines(report));
+		if (lines.length > 0) setUnprintable(lines);
+		else await makePdf();
+	}
+
+	async function makePdf() {
 		try {
 			const bytes = await coveragePdf(report);
 			download(
@@ -250,6 +262,18 @@ export function CoverageDialog({
 								? "The coverage is written."
 								: ""}
 					</p>
+					{unprintable ? (
+						<div role="alert">
+							<UnprintableNotice
+								lines={unprintable}
+								onCancel={() => setUnprintable(null)}
+								onExport={() => {
+									setUnprintable(null);
+									void makePdf();
+								}}
+							/>
+						</div>
+					) : null}
 					<div className="mt-1 flex items-center justify-end gap-2">
 						<p role="status" className="mr-auto text-small text-ink-2">
 							{pinned ? `Pinned to ${pinned}.` : ""}

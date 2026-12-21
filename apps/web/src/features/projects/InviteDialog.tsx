@@ -9,6 +9,23 @@ import type { InvitableRole } from "../../lib/api-types";
 import { queryKeys } from "../../lib/query-keys";
 import { useProject } from "./ProjectContext";
 
+const ROLE_CHOICES: {
+	value: InvitableRole;
+	label: string;
+	description: string;
+}[] = [
+	{
+		value: "viewer",
+		label: "Viewer",
+		description: "Can read everything, cannot change anything.",
+	},
+	{
+		value: "editor",
+		label: "Editor",
+		description: "Can write the script and use the Desk.",
+	},
+];
+
 export function InviteDialog({
 	open,
 	onOpenChange,
@@ -17,7 +34,7 @@ export function InviteDialog({
 	onOpenChange: (open: boolean) => void;
 }) {
 	const { project } = useProject();
-	const roleId = useId();
+	const roleName = useId();
 	const queryClient = useQueryClient();
 	const [email, setEmail] = useState("");
 	const [role, setRole] = useState<InvitableRole>("viewer");
@@ -86,24 +103,26 @@ export function InviteDialog({
 						onChange={(event) => setEmail(event.target.value)}
 						hint="When set, only the account with this email can accept."
 					/>
-					<div className="flex flex-col gap-1.5">
-						<label htmlFor={roleId} className="text-label text-ink">
-							Role
-						</label>
-						<select
-							id={roleId}
-							value={role}
-							onChange={(event) => setRole(event.target.value as InvitableRole)}
-							className="field-control"
-						>
-							<option value="viewer">
-								Viewer: can read everything, cannot change anything
-							</option>
-							<option value="editor">
-								Editor: can write the script and use the Desk
-							</option>
-						</select>
-					</div>
+					<fieldset className="flex flex-col gap-2">
+						<legend className="mb-1.5 text-label text-ink">Role</legend>
+						{ROLE_CHOICES.map((choice) => (
+							<label key={choice.value} className="choice-card">
+								<input
+									type="radio"
+									name={roleName}
+									value={choice.value}
+									checked={role === choice.value}
+									onChange={() => setRole(choice.value)}
+								/>
+								<span className="flex flex-col">
+									<span className="text-label text-ink">{choice.label}</span>
+									<span className="text-small text-muted">
+										{choice.description}
+									</span>
+								</span>
+							</label>
+						))}
+					</fieldset>
 					<ErrorText error={create.error} />
 					<div className="flex justify-end gap-2">
 						<Button variant="ghost" onClick={() => changeOpen(false)}>

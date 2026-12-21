@@ -308,6 +308,19 @@ describe("every listed shortcut has a handler", () => {
 		});
 		fireEvent.click(node);
 		await waitFor(() => expect(node).toHaveClass("selected"));
+		// "Arrows" stands for any arrow key.
+		const arrow = (label: string) =>
+			(keysFor(label)[0] ?? "").replace("Arrows", "ArrowRight");
+		const first = () => store.getItems()[0];
+		const { x, w } = first() ?? { x: 0, w: 0 };
+		act(() => {
+			press(arrow("Move the selected item"), node);
+		});
+		await waitFor(() => expect(first()?.x).toBeGreaterThan(x));
+		act(() => {
+			press(arrow("Resize the selected item"), node);
+		});
+		expect(first()?.w).toBe(w + 8);
 		act(() => {
 			press(keysFor("Duplicate")[0] ?? "");
 		});
@@ -357,6 +370,8 @@ describe("every listed shortcut has a handler", () => {
 			"Desk/Ask the Reader",
 			...TOOLS.map((tool) => `Desk/${tool.label}`),
 			"Desk/Back to Select",
+			"Desk/Move the selected item",
+			"Desk/Resize the selected item",
 			"Desk/Duplicate",
 			"Desk/Delete",
 			"Desk/Undo",

@@ -32,13 +32,13 @@ afterEach(async () => {
 	await r?.env.close();
 });
 
-const KEY = "sk-or-v1-secretsecretsecret-9f2a";
+const KEY = "sk-or-v1-TEST-NOT-A-REAL-KEY";
 
 describe("the instance secret encrypts the key", () => {
 	it("round-trips and never stores the key in the clear", () => {
 		const stored = encryptKey("instance-secret", KEY);
 		expect(stored).not.toContain(KEY);
-		expect(stored).not.toContain("9f2a");
+		expect(stored).not.toContain("-KEY");
 		expect(decryptKey("instance-secret", stored)).toBe(KEY);
 		expect(encryptKey("instance-secret", KEY)).not.toBe(stored);
 		expect(() => decryptKey("another-secret", stored)).toThrow();
@@ -84,6 +84,7 @@ describe("admin connection", () => {
 			providerLabel: null,
 			model: null,
 			transcription: false,
+			images: false,
 		});
 		expect((await r.env.request("/api/reader")).status).toBe(401);
 		for (const path of [
@@ -109,6 +110,7 @@ describe("admin connection", () => {
 			monthlyTokenLimit: null,
 			lastTest: null,
 			scriptedAllowed: true,
+			keyUnreadable: false,
 		});
 	});
 
@@ -128,9 +130,9 @@ describe("admin connection", () => {
 		});
 		const savedText = await saved.text();
 		expect(saved.status).toBe(200);
-		expect(savedText).not.toContain("secretsecret");
+		expect(savedText).not.toContain("NOT-A-REAL");
 		const body = JSON.parse(savedText) as AdminReaderSettings;
-		expect(body.keyLast4).toBe("9f2a");
+		expect(body.keyLast4).toBe("-KEY");
 		expect(body.kind).toBe("openrouter");
 		expect(body.baseUrl).toBeNull();
 		expect(body.monthlyTokenLimit).toBe(500000);
@@ -141,11 +143,11 @@ describe("admin connection", () => {
 
 		for (const path of ["/api/reader", "/api/admin/reader"]) {
 			expect(await (await r.admin.get(path)).text()).not.toContain(
-				"secretsecret",
+				"NOT-A-REAL",
 			);
 		}
 		const project = await r.owner.get(`/api/projects/${r.projectId}/reader`);
-		expect(await project.text()).not.toContain("secretsecret");
+		expect(await project.text()).not.toContain("NOT-A-REAL");
 
 		// Saving without a key keeps the saved one.
 		const kept = await json<AdminReaderSettings>(
@@ -154,7 +156,7 @@ describe("admin connection", () => {
 				model: "openai/gpt-6",
 			}),
 		);
-		expect(kept.keyLast4).toBe("9f2a");
+		expect(kept.keyLast4).toBe("-KEY");
 		expect(kept.model).toBe("openai/gpt-6");
 
 		// The connection test fails without a network here; the key must not leak into the result.
@@ -163,19 +165,24 @@ describe("admin connection", () => {
 			.mockRejectedValue(new Error(`connect ECONNREFUSED with ${KEY}`));
 		const test = await r.admin.post("/api/admin/reader/test");
 		const testText = await test.text();
-		expect(testText).not.toContain("secretsecret");
+		expect(testText).not.toContain("NOT-A-REAL");
 		expect((JSON.parse(testText) as ReaderConnectionTest).ok).toBe(false);
 		failing.mockRestore();
-		expect(logs.join("\n")).not.toContain("secretsecret");
+		expect(logs.join("\n")).not.toContain("NOT-A-REAL");
 
+		const listed = vi
+			.spyOn(globalThis, "fetch")
+			.mockResolvedValue(Response.json({ data: [] }));
 		const state = await json<ReaderInstanceState>(
 			await r.owner.get("/api/reader"),
 		);
+		listed.mockRestore();
 		expect(state).toEqual({
 			connected: true,
 			providerLabel: "OpenRouter",
 			model: "openai/gpt-6",
 			transcription: false,
+			images: true,
 		});
 	});
 
@@ -312,6 +319,120 @@ describe("admin connection", () => {
 	});
 });
 
+describe("a model that cannot read images", () => {
+	it("is reported, so Describe is not offered", async () => {
+		r = await setupReader();
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(
+			Response.json({
+				data: [
+					{
+						id: "text/only",
+						name: "Text only",
+						context_length: 100000,
+						architecture: { input_modalities: ["text"] },
+					},
+				],
+			}),
+		);
+		await put(r.admin, "/api/admin/reader", {
+			kind: "openrouter",
+			apiKey: KEY,
+			model: "text/only",
+		});
+		expect(
+			(await json<ReaderInstanceState>(await r.owner.get("/api/reader")))
+				.images,
+		).toBe(false);
+		expect(
+			(
+				await json<ProjectReaderState>(
+					await r.editor.get(`/api/projects/${r.projectId}/reader`),
+				)
+			).images,
+		).toBe(false);
+	});
+
+	it("is not assumed of a server that does not say", async () => {
+		r = await setupReader();
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(
+			Response.json({ data: [{ id: "llama" }] }),
+		);
+		await put(r.admin, "/api/admin/reader", {
+			kind: "openai_compatible",
+			baseUrl: "http://192.168.1.20:11434/v1",
+			model: "llama",
+		});
+		const { models } = await json<ReaderModelsResponse>(
+			await r.admin.get("/api/admin/reader/models"),
+		);
+		expect(models[0]?.acceptsImages).toBeNull();
+		expect(
+			(await json<ReaderInstanceState>(await r.owner.get("/api/reader")))
+				.images,
+		).toBe(true);
+	});
+});
+
+describe("a saved key that the instance secret can no longer read", () => {
+	it("counts as not connected, tells the admin, and fails no request", async () => {
+		r = await setupReader();
+		await put(r.admin, "/api/admin/reader", {
+			kind: "openrouter",
+			apiKey: KEY,
+			model: "anthropic/claude-sonnet-5.5",
+		});
+		// What a changed AUTH_SECRET leaves behind: a key sealed with another secret.
+		await r.env.handle.db
+			.update(readerSettings)
+			.set({ apiKeyEncrypted: encryptKey("the-old-secret", KEY) });
+
+		const admin = await json<AdminReaderSettings>(
+			await r.admin.get("/api/admin/reader"),
+		);
+		expect(admin.keyUnreadable).toBe(true);
+		expect(admin.keyLast4).toBe("-KEY");
+		expect(
+			await json<ReaderInstanceState>(await r.owner.get("/api/reader")),
+		).toMatchObject({ connected: false, providerLabel: null, model: null });
+		const state = await json<ProjectReaderState>(
+			await r.editor.get(`/api/projects/${r.projectId}/reader`),
+		);
+		expect(state.connected).toBe(false);
+		expect(state.canUse).toBe(false);
+
+		const asked = await r.editor.post(
+			`/api/projects/${r.projectId}/reader/ask`,
+			{ messages: [{ role: "user", content: "Where is the key?" }] },
+		);
+		expect(asked.status).toBe(409);
+		expect(
+			((await asked.json()) as { error: { code: string } }).error.code,
+		).toBe("reader_not_connected");
+
+		const test = await json<ReaderConnectionTest>(
+			await r.admin.post("/api/admin/reader/test"),
+		);
+		expect(test.ok).toBe(false);
+		expect(test.message).toMatch(/can no longer be read/);
+
+		// Entering the key again connects it.
+		const fixed = await json<AdminReaderSettings>(
+			await put(r.admin, "/api/admin/reader", {
+				kind: "openrouter",
+				apiKey: KEY,
+			}),
+		);
+		expect(fixed.keyUnreadable).toBe(false);
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(
+			Response.json({ data: [] }),
+		);
+		expect(
+			(await json<ReaderInstanceState>(await r.owner.get("/api/reader")))
+				.connected,
+		).toBe(true);
+	});
+});
+
 describe("the project switch", () => {
 	it("is off by default and only owners can turn it on", async () => {
 		r = await setupReader({ enable: false });
@@ -325,6 +446,7 @@ describe("the project switch", () => {
 			model: "scripted",
 			destination: "the scripted stand-in model on this server",
 			transcription: true,
+			images: true,
 			enabledBy: null,
 		});
 		expect((await r.stranger.get(path)).status).toBe(404);

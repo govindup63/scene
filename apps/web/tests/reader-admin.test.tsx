@@ -14,6 +14,7 @@ const empty: AdminReaderSettings = {
 	monthlyTokenLimit: null,
 	lastTest: null,
 	scriptedAllowed: false,
+	keyUnreadable: false,
 };
 
 const models: ReaderModelInfo[] = [
@@ -120,21 +121,21 @@ describe("the admin page's Reader section", () => {
 		);
 		const key = within(section).getByLabelText("API key");
 		expect(key).toHaveAttribute("type", "password");
-		await user.type(key, "sk-or-secret-4f2a");
+		await user.type(key, "sk-or-TEST-NOT-A-REAL-KEY");
 		await user.click(
 			within(section).getByRole("button", { name: "Save connection" }),
 		);
 		await waitFor(() =>
 			expect(puts).toContainEqual({
 				kind: "openrouter",
-				apiKey: "sk-or-secret-4f2a",
+				apiKey: "sk-or-TEST-NOT-A-REAL-KEY",
 			}),
 		);
 		expect(
-			await within(section).findByText(/Saved, ending 4f2a/),
+			await within(section).findByText(/Saved, ending -KEY/),
 		).toBeInTheDocument();
 		expect(within(section).getByLabelText("API key")).toHaveValue("");
-		expect(document.body.innerHTML).not.toContain("sk-or-secret");
+		expect(document.body.innerHTML).not.toContain("NOT-A-REAL");
 	});
 
 	it("shows a saved key only by its last four characters", async () => {
@@ -209,6 +210,44 @@ describe("the admin page's Reader section", () => {
 		expect(
 			await within(section).findByText("The model answered."),
 		).toBeInTheDocument();
+	});
+
+	it("says beside the chosen model when it cannot read images", async () => {
+		adminPage({
+			...empty,
+			kind: "openrouter",
+			keyLast4: "4f2a",
+			model: "vendor/model-1",
+		});
+		const section = await readerSection();
+		const note =
+			"This model cannot read images, so the Reader does not offer Describe on the Desk.";
+		expect(await within(section).findByText(note)).toBeInTheDocument();
+		const user = userEvent.setup();
+		await user.type(within(section).getByLabelText("Search models"), "sonnet");
+		await user.click(
+			within(
+				within(section).getByRole("radiogroup", { name: "Model" }),
+			).getByRole("radio"),
+		);
+		expect(within(section).queryByText(note)).toBeNull();
+	});
+
+	it("says plainly when the saved key can no longer be read", async () => {
+		adminPage({
+			...empty,
+			kind: "openrouter",
+			keyLast4: "4f2a",
+			model: "anthropic/claude-sonnet-5.5",
+			keyUnreadable: true,
+		});
+		const section = await readerSection();
+		expect(
+			await within(section).findByText(
+				"The saved key can no longer be read, because the instance secret (AUTH_SECRET) has changed. Enter the key again and save.",
+			),
+		).toBeInTheDocument();
+		expect(within(section).queryByText(/Saved, ending 4f2a/)).toBeNull();
 	});
 
 	it("offers only models that take audio for transcription", async () => {

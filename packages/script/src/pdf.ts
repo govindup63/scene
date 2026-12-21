@@ -133,6 +133,39 @@ function drawTitlePage(
 	}
 }
 
+// The PDF standard Courier draws only Western European characters (the WinAnsi set). Anything
+// else prints as a question mark. Every face covers the same set, so the regular one stands for
+// all four.
+let courierSet: Promise<Set<number>> | null = null;
+
+function courierCharacters(): Promise<Set<number>> {
+	courierSet ??= PDFDocument.create()
+		.then((doc) => doc.embedFont(StandardFonts.Courier))
+		.then((font) => new Set(font.getCharacterSet()));
+	return courierSet;
+}
+
+// The lines a PDF would print with question marks in them, each with the characters Courier
+// cannot draw, in the order they first appear.
+export async function linesPdfCannotDraw(
+	lines: string[],
+): Promise<{ text: string; characters: string[] }[]> {
+	const supported = await courierCharacters();
+	const found: { text: string; characters: string[] }[] = [];
+	for (const text of lines) {
+		const characters = [
+			...new Set(
+				Array.from(text).filter(
+					(char) =>
+						!/\s/.test(char) && !supported.has(char.codePointAt(0) ?? 0),
+				),
+			),
+		];
+		if (characters.length > 0) found.push({ text, characters });
+	}
+	return found;
+}
+
 export async function renderPdf(
 	script: Script,
 	format: FormatId,

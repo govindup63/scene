@@ -3,6 +3,7 @@ import * as Y from "yjs";
 import {
 	finishedMoves,
 	releaseTextHeights,
+	resizeByKey,
 	syncNodes,
 } from "../src/features/desk/nodes";
 import { createBoardStore } from "../src/features/desk/store";
@@ -124,5 +125,62 @@ describe("board nodes", () => {
 				{ id: "c", type: "select" },
 			]),
 		).toEqual([{ id: "b", x: 5, y: 6 }]);
+	});
+});
+
+describe("resizing from the keyboard", () => {
+	const limits = { minWidth: 80, minHeight: 24, keepAspectRatio: false };
+
+	it("grows with Right and Down and shrinks with Left and Up, 8 at a time", () => {
+		const size = { w: 200, h: 100 };
+		expect(resizeByKey(size, "ArrowRight", false, limits)).toEqual({
+			w: 208,
+			h: 100,
+		});
+		expect(resizeByKey(size, "ArrowDown", false, limits)).toEqual({
+			w: 200,
+			h: 108,
+		});
+		expect(resizeByKey(size, "ArrowLeft", false, limits)).toEqual({
+			w: 192,
+			h: 100,
+		});
+		expect(resizeByKey(size, "ArrowUp", false, limits)).toEqual({
+			w: 200,
+			h: 92,
+		});
+	});
+
+	it("takes larger steps with Shift", () => {
+		expect(resizeByKey({ w: 200, h: 100 }, "ArrowRight", true, limits)).toEqual(
+			{ w: 232, h: 100 },
+		);
+	});
+
+	it("stops at the item's smallest size", () => {
+		expect(resizeByKey({ w: 84, h: 26 }, "ArrowLeft", false, limits)).toEqual({
+			w: 80,
+			h: 26,
+		});
+		expect(resizeByKey({ w: 84, h: 26 }, "ArrowUp", false, limits)).toEqual({
+			w: 84,
+			h: 24,
+		});
+	});
+
+	it("keeps an image's proportions", () => {
+		const image = { minWidth: 60, minHeight: 24, keepAspectRatio: true };
+		expect(resizeByKey({ w: 300, h: 150 }, "ArrowRight", true, image)).toEqual({
+			w: 332,
+			h: 166,
+		});
+		expect(resizeByKey({ w: 300, h: 150 }, "ArrowUp", false, image)).toEqual({
+			w: 284,
+			h: 142,
+		});
+	});
+
+	it("ignores other keys", () => {
+		expect(resizeByKey({ w: 200, h: 100 }, "Enter", false, limits)).toBeNull();
 	});
 });

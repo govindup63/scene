@@ -124,7 +124,8 @@ function AccountMenu() {
 
 // The one bar on every signed-in screen (DESIGN.md, "The frame"). The right-hand group is laid out
 // from the right edge, so the theme switch and the account menu never move, and the actions
-// before them only grow leftwards.
+// before them only grow leftwards. On a narrow window the right-hand group keeps its width and the
+// breadcrumb gives way, so the centre control is never drawn under Share.
 export function TopBar({
 	crumbs,
 	center,
@@ -135,7 +136,7 @@ export function TopBar({
 	actions?: ReactNode;
 }) {
 	return (
-		<header className="sticky top-0 z-sticky grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-rule bg-surface pr-2 pl-3">
+		<header className="sticky top-0 z-sticky grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-4 border-b border-rule bg-surface pr-2 pl-3">
 			<div className="flex min-w-0 items-center gap-2">
 				<Link
 					to="/"

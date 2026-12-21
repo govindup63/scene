@@ -16,6 +16,15 @@ type Show = (message: string, tone?: ToastTone) => void;
 
 const ToastContext = createContext<Show>(() => {});
 
+// Radix makes every toast the top dismissable layer, so Escape would close a notice before the
+// dialog someone is working in. With focus in a dialog the toast keeps the key and marks it, and
+// the dialog closes on it instead (see Dialog.tsx).
+const passedOn = new WeakSet<Event>();
+
+export function escapeLeftByToast(event: Event) {
+	return passedOn.has(event);
+}
+
 export function useToast() {
 	return useContext(ToastContext);
 }
@@ -43,6 +52,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 					key={toast.id}
 					type={toast.tone === "error" ? "foreground" : "background"}
 					data-tone={toast.tone}
+					onEscapeKeyDown={(event) => {
+						const target = event.target;
+						if (
+							target instanceof Element &&
+							target.closest('[role="dialog"], [role="alertdialog"]')
+						) {
+							event.preventDefault();
+							passedOn.add(event);
+						}
+					}}
 					onOpenChange={(open) => {
 						if (!open)
 							setToasts((current) => current.filter((t) => t.id !== toast.id));

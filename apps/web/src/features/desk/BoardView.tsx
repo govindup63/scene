@@ -86,6 +86,7 @@ export function BoardView({ board }: { board: Board }) {
 							canEdit={editable}
 							projectId={project.id}
 							boardId={board.id}
+							loaded={collab.status !== "connecting"}
 						/>
 					) : (
 						<DocumentView store={store} boardId={board.id} canEdit={editable} />

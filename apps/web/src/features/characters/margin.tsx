@@ -24,10 +24,12 @@ import {
 	type DeskItem,
 	useBoardItems,
 } from "../desk/store";
-import { useSceneCharacters } from "../page/context";
+import { completionState } from "../page/completion";
+import { usePageState, useSceneCharacters } from "../page/context";
 import { MARGIN_SHORTCUT } from "../page/shortcuts";
 import { useProject } from "../projects/ProjectContext";
 import { InterviewButton } from "../reader/interview/InterviewButton";
+import { hasSuggestion } from "../reader/pencil/suggestion";
 import { useProjectReader } from "../reader/state";
 import { placeFrame } from "./frame";
 import { useCharacters } from "./queries";
@@ -249,14 +251,35 @@ export function MarginPanel({
 	header?: ReactNode;
 	children: ReactNode;
 }) {
+	const { editor } = usePageState();
 	useEffect(() => {
 		if (!drawer) return;
-		function onKeyDown(event: KeyboardEvent) {
-			if (event.key === "Escape" && !event.defaultPrevented) onClose();
+		// The script editor marks every Escape as handled, so for a key pressed in the script the
+		// script's own uses of Escape (a completion list, a blue pencil suggestion) are looked for
+		// before it sees the key.
+		function inScript(event: KeyboardEvent) {
+			return (
+				editor !== null &&
+				event.target instanceof Node &&
+				editor.view.dom.contains(event.target)
+			);
 		}
+		function onScriptKey(event: KeyboardEvent) {
+			if (event.key !== "Escape" || !editor || !inScript(event)) return;
+			if (completionState(editor.state) || hasSuggestion(editor.state)) return;
+			onClose();
+		}
+		function onKeyDown(event: KeyboardEvent) {
+			if (event.key === "Escape" && !event.defaultPrevented && !inScript(event))
+				onClose();
+		}
+		document.addEventListener("keydown", onScriptKey, true);
 		document.addEventListener("keydown", onKeyDown);
-		return () => document.removeEventListener("keydown", onKeyDown);
-	}, [drawer, onClose]);
+		return () => {
+			document.removeEventListener("keydown", onScriptKey, true);
+			document.removeEventListener("keydown", onKeyDown);
+		};
+	}, [drawer, onClose, editor]);
 	return (
 		<aside
 			aria-label={label}

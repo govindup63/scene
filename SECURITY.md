@@ -22,6 +22,8 @@ Report it privately on GitHub:
 2. Choose "Report a vulnerability".
 3. Fill in the form. Only the maintainers can see it.
 
+The form is also at <https://github.com/govindup63/scene/security/advisories/new>.
+
 GitHub's own guide to the form is
 [here](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability).
 

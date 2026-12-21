@@ -50,7 +50,7 @@ export function readerRoutes(deps: AppDeps) {
 	const editor = [signedIn, requireRole(db, "editor")] as const;
 
 	routes.get("/reader", signedIn, async (c) =>
-		c.json(toInstanceState(await getRow(db), config)),
+		c.json(await toInstanceState(await getRow(db), config)),
 	);
 
 	routes.get("/admin/reader", ...admin, async (c) =>

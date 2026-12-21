@@ -44,7 +44,7 @@ test("an owner invites a viewer by link, who can read the script and the board b
 	// The owner makes a viewer link from the Share button (the members dialog).
 	await owner.page.getByRole("button", { name: "Share" }).click();
 	await owner.page.getByRole("button", { name: "Invite people" }).click();
-	await owner.page.getByLabel("Role", { exact: true }).selectOption("viewer");
+	await owner.page.getByRole("radio", { name: /Viewer/ }).check();
 	await owner.page.getByRole("button", { name: "Create link" }).click();
 	const link = await owner.page.getByLabel("Invitation link").inputValue();
 

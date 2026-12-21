@@ -177,7 +177,12 @@ One implementation of each, in `apps/web/src/components/`. Features do not resty
   complete, focus returned to the trigger on close. A dialog opens with focus on its first field
   (the chosen option, for a set of choices), else on its primary action, else on the dialog
   itself; never on its Close button. A confirmation whose only action is destructive opens on the
-  dialog, so Enter does not delete.
+  dialog, so Enter does not delete. A menu can hold a set of exclusive choices with a check
+  beside the chosen one, as the role beside each member in Share does; the system's own dropdown
+  is not used there. A choice between a few options with a line of explanation each, such as the
+  role of an invitation, is a set of choice cards.
+- **Toast**: bottom right, closed by its own Dismiss button or after six seconds. While a dialog
+  is open, Escape closes the dialog, not the toast.
 - **Segmented control**: for two or three exclusive views (Script | Desk, Free | Document, the
   theme switch). The selected segment sits on `raised`.
 - **Field**: label above, 32 px input with a `rule-strong` border, error text below in `danger`.
@@ -204,7 +209,8 @@ One bar, 48 px high, on `surface`, on every signed-in screen:
   outweighs the page.
 
 The same controls are in the same place on Script and Desk. Nothing appears or disappears when
-switching between them.
+switching between them. On a window too narrow for the breadcrumb, the breadcrumb is cut short;
+the right-hand controls keep their size and the centre control never runs under them.
 
 ## The Page
 
@@ -223,10 +229,18 @@ switching between them.
   it still would not fit does the margin lie over the canvas as a drawer. At 1024 wide this means
   the margin replaces the scene list: the writer asked for the margin, and a sheet squeezed
   between two panels would be scaled down past easy reading. The margin slides in from the right.
+  A drawer, the margin's or the Reader's, has a Close button, and Escape closes it, also with the
+  cursor in the script once any completion list or blue pencil suggestion there has taken its
+  Escape.
 - Focus mode hides the bar and both side panels and keeps the line being written near the middle
   of the window. Escape leaves it.
 - An empty script shows one quiet line of help in place of the first line, and it goes when
   typing starts.
+- Pasted text with blank lines between its elements is read as Fountain. Text with one element
+  per line, as a word processor or a PDF gives it, is classified a line at a time with the rules
+  typing uses: headings, transitions, and parentheticals by their form, a line in capitals
+  followed by another as a cue, the line after a cue as dialogue. A PDF's page numbers are
+  dropped and its wrapped lines are joined again.
 - Status (saved state, page count, zoom) sits in a slim strip at the bottom.
 
 ## The Desk
@@ -239,6 +253,10 @@ switching between them.
 - Several files dropped at once are laid out from the drop point in a near-square grid, 24 apart,
   each row as tall as its tallest item.
 - Zoom sits at the bottom right: minus, a percentage that resets to 100% on click, plus, fit.
+  The board fits its view once when it opens, after its content has arrived from the server (or
+  from this device when offline).
+- From the keyboard, Tab reaches an item and Enter selects it; the arrow keys move it and Alt
+  with the arrow keys resizes it (Shift for larger steps). Its top-left corner stays put.
 - Every item is a card on `raised` with the same radius, border, shadow, selection outline, and
   resize handles. A note is an index card: a 3 px rule along its top edge in its tag colour, and
   the tag colour can be changed from the revision colours.

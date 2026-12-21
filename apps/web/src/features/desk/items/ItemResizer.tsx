@@ -1,5 +1,7 @@
 import { NodeResizer } from "@xyflow/react";
+import { useEffect } from "react";
 import { useDesk } from "../context";
+import { resizeByKey } from "../nodes";
 
 // Small square corner handles. The edges still resize, but the outline is drawn by the card.
 const HANDLE = {
@@ -12,7 +14,7 @@ const HANDLE = {
 const LINE = { borderColor: "transparent" };
 
 // Resize handles for a selected item. The new size is written to the board once, when the
-// gesture ends.
+// gesture ends. From the keyboard, Alt with an arrow key resizes the focused item (DESK_KEYS).
 export function ItemResizer({
 	id,
 	selected,
@@ -27,6 +29,31 @@ export function ItemResizer({
 	minHeight?: number;
 }) {
 	const { store, canEdit } = useDesk();
+	useEffect(() => {
+		if (!canEdit || !selected) return;
+		function onKeyDown(event: KeyboardEvent) {
+			if (!event.altKey || event.metaKey || event.ctrlKey) return;
+			const node =
+				event.target instanceof Element
+					? event.target.closest(".react-flow__node")
+					: null;
+			if (node?.getAttribute("data-id") !== id) return;
+			const item = store.get(id);
+			if (!item) return;
+			const size = resizeByKey(item, event.key, event.shiftKey, {
+				minWidth,
+				minHeight,
+				keepAspectRatio,
+			});
+			if (!size) return;
+			// Caught before React Flow, which would move the item on the same keys.
+			event.preventDefault();
+			event.stopPropagation();
+			store.setGeometry([{ id, ...size }]);
+		}
+		document.addEventListener("keydown", onKeyDown, true);
+		return () => document.removeEventListener("keydown", onKeyDown, true);
+	}, [canEdit, selected, id, store, minWidth, minHeight, keepAspectRatio]);
 	if (!canEdit) return null;
 	return (
 		<NodeResizer

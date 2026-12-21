@@ -56,7 +56,7 @@ test("the sign-in heading is a scene heading in Courier Prime, named Sign in", a
 	expect(family).toContain("Courier Prime");
 });
 
-test("a toast sits above an open dialog and Escape closes the toast first", async ({
+test("a toast sits above an open dialog, and Escape closes the dialog, not the toast", async ({
 	browser,
 }) => {
 	const person = await signUp(browser, "Copier");
@@ -90,8 +90,8 @@ test("a toast sits above an open dialog and Escape closes the toast first", asyn
 	expect(order.toast).toBeGreaterThan(order.dialog);
 
 	await page.keyboard.press("Escape");
-	await expect(toast).toBeHidden();
-	await expect(invite).toBeVisible();
+	await expect(invite).toBeHidden();
+	await expect(toast).toBeVisible();
 	await context.close();
 });
 
