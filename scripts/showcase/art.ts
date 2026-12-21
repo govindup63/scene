@@ -1,11 +1,8 @@
-// The pictures pinned to the "Low Tide" boards, drawn as SVG. Each function returns a picture's
-// size in board units and its SVG; render.ts turns them into PNG files at twice that size.
-//
-// Two families share one palette:
-// - portraits: flat bands of colour, like a screen print, in the slate and fog of the point with
-//   the lamp's warm light as the only accent (the mood pictures are photographs, in photos.ts);
-// - charts and the plan: ink on paper, IBM Plex Sans for labels and Courier Prime where they
-//   quote the script, with the revision colours (DESIGN.md) for the characters.
+// The charts pinned to the "Low Tide" boards, drawn as SVG: ink on paper, IBM Plex Sans for
+// labels and Courier Prime where they quote the script, with the revision colours (DESIGN.md) for
+// the characters. Each function returns a picture's size in board units and its SVG; render.ts
+// turns them into PNG files at twice that size. The photographs are in photos.ts.
+import { photoImage } from "./photos";
 import { ACTS, CHARACTER_COLOURS, type CharacterName, SCENES } from "./story";
 
 export type Picture = { name: string; w: number; h: number; svg: string };
@@ -28,9 +25,8 @@ const MUTED = "#68686f";
 const RULE = "#dadad6";
 const PAPER = "#fbfaf7";
 
-// The mood palette.
+// The lamp's light, for "The light" in the relationship map and the plan.
 const LAMP = "#f2cf7a";
-const FIGURE = "#1b2027";
 
 const SANS = `font-family="IBM Plex Sans"`;
 const SCRIPT_FONT = `font-family="Courier Prime"`;
@@ -41,14 +37,6 @@ function colourOf(who: CharacterName): string {
 
 function svg(w: number, h: number, body: string, defs = ""): string {
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${defs}</defs>${body}</svg>`;
-}
-
-// A fine, still grain over the flat colour, so the prints read as ink on paper rather than as
-// vector fills.
-const GRAIN = `<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 0.10"/></feComponentTransfer></filter>`;
-
-function grain(w: number, h: number) {
-	return `<rect width="${w}" height="${h}" filter="url(#grain)"/>`;
 }
 
 function escapeXml(text: string) {
@@ -65,70 +53,6 @@ function seeded(seed: number) {
 		state = (state * 16807) % 2147483647;
 		return state / 2147483647;
 	};
-}
-
-// --- Portraits -----------------------------------------------------------------------------
-
-const BUST =
-	"M6,200 C8,168 24,146 52,137 C58,135 62,131 63,124 L63,110 L87,110 L87,124 C88,131 92,135 98,137 C126,146 142,168 144,200 Z";
-
-function portrait(
-	name: string,
-	ground: [string, string, string],
-	rim: string,
-	head: string,
-	front: string,
-	behind = "",
-): Picture {
-	const w = 150;
-	const h = 200;
-	const figure = `${behind}<path d="${BUST}"/><ellipse cx="75" cy="84" rx="24" ry="30"/>${head}`;
-	const body = `
-	<rect width="${w}" height="${h}" fill="${ground[0]}"/>
-	<rect y="118" width="${w}" height="${h}" fill="${ground[1]}"/>
-	<rect y="150" width="${w}" height="${h}" fill="${ground[2]}"/>
-	<g fill="${rim}" color="${rim}" stroke="none" transform="translate(-2.6,-1.2)">${figure}</g>
-	<g fill="${FIGURE}" color="${FIGURE}" stroke="none">${figure}</g>
-	${front}
-	${grain(w, h)}`;
-	return { name: `portrait-${name}`, w, h, svg: svg(w, h, body, GRAIN) };
-}
-
-export function portraits(): Picture[] {
-	return [
-		portrait(
-			"nell",
-			["#a3adb1", "#c0c5c2", "#d9d3c0"],
-			"#efe3bd",
-			// Hair to the jaw, blown out to the right by the wind, and a coat collar turned up.
-			`<path d="M50,98 C44,70 52,50 74,48 C96,46 106,62 104,82 C110,94 122,102 138,102 C126,113 108,111 100,104 L98,90 C98,76 92,66 76,66 C62,66 56,78 56,94 C56,102 57,110 59,116 C53,114 51,106 50,98 Z"/>
-			<path d="M53,138 L50,118 L66,128 Z"/><path d="M97,138 L100,118 L84,128 Z"/>`,
-			`<path d="M53,138 L50,118 L66,128 M97,138 L100,118 L84,128" fill="none" stroke="#3a4450" stroke-width="1.2"/>`,
-		),
-		portrait(
-			"august",
-			["#8a6a3c", "#a57d44", "#c79a52"],
-			LAMP,
-			// Close-cut hair at the sides.
-			`<path d="M52,80 C53,66 58,61 62,61 L60,84 Z"/><path d="M98,80 C97,66 92,61 88,61 L90,84 Z"/>`,
-			// The glasses catch the lamp; the cardigan is buttoned one hole out.
-			`<circle cx="65" cy="86" r="7" fill="none" stroke="${LAMP}" stroke-width="1.6"/>
-			<circle cx="85" cy="86" r="7" fill="none" stroke="${LAMP}" stroke-width="1.6"/>
-			<line x1="72" y1="86" x2="78" y2="86" stroke="${LAMP}" stroke-width="1.4"/>
-			<path d="M58,138 L75,176 L92,138" fill="none" stroke="#5a4426" stroke-width="2"/>
-			<circle cx="73" cy="184" r="2.2" fill="#c79a52"/><circle cx="77" cy="194" r="2.2" fill="#c79a52"/>`,
-		),
-		portrait(
-			"tomas",
-			["#c4cbca", "#d3d8d4", "#e2e3dc"],
-			"#f6f5f0",
-			// A wool hat with a turned-up band.
-			`<path d="M49,80 C47,52 61,43 75,43 C89,43 103,52 101,80 Z"/><rect x="48" y="72" width="54" height="12" rx="4"/>`,
-			`<line x1="50" y1="78" x2="100" y2="78" stroke="#f6f5f0" stroke-width="1" opacity="0.55"/>`,
-			// The tripod on his shoulder, legs up behind his head.
-			`<g stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round"><line x1="116" y1="150" x2="128" y2="16"/><line x1="116" y1="150" x2="140" y2="24"/><line x1="116" y1="150" x2="118" y2="12"/></g><rect x="108" y="142" width="18" height="12" rx="2"/>`,
-		),
-	];
 }
 
 // --- Charts --------------------------------------------------------------------------------
@@ -312,8 +236,9 @@ export function tensionChart(facts: SceneFacts[]): Picture {
 	return { name: "tension-chart", w, h, svg: svg(w, h, body) };
 }
 
-// One swatch per scene, the palette moving from grey dawn to brass, to the warm kitchen, to the
-// night gallery, and back to a colder dawn with one warm spark in it.
+// One still per scene, cut from the board's photographs, so the strip shows how the film's light
+// moves: blue dawn, the brass of the lens, grey rock, pale stone, the warm kitchen, the night, and
+// the horizon at the next dawn.
 export function colourScript(facts: SceneFacts[]): Picture {
 	const w = 920;
 	const h = 236;
@@ -323,31 +248,12 @@ export function colourScript(facts: SceneFacts[]): Picture {
 	const sw = (w - left * 2 - gap * (count - 1)) / count;
 	const top = 68;
 	const sh = 110;
-	const accents: ((x: number, c: string) => string)[] = [
-		(x, c) =>
-			`<circle cx="${x + sw * 0.3}" cy="${top + sh * 0.6}" r="9" fill="${c}"/>`,
-		(x, c) =>
-			`<circle cx="${x + sw / 2}" cy="${top + sh * 0.45}" r="26" fill="${c}"/><circle cx="${x + sw / 2}" cy="${top + sh * 0.45}" r="12" fill="#fff1c4"/>`,
-		(x, c) =>
-			`<rect x="${x}" y="${top + sh * 0.46}" width="${sw}" height="3" fill="${c}"/>`,
-		(x, c) =>
-			`<rect x="${x + sw * 0.62}" y="${top + 12}" width="10" height="${sh * 0.44}" fill="${c}"/>`,
-		(x, c) =>
-			`<ellipse cx="${x + sw * 0.5}" cy="${top + sh * 0.7}" rx="${sw * 0.36}" ry="10" fill="${c}"/><rect x="${x + 10}" y="${top + 14}" width="18" height="24" fill="${c}" opacity="0.8"/>`,
-		(x, c) =>
-			`<path d="M${x + sw},${top + 18} L${x},${top + 34} L${x},${top + 62} Z" fill="${c}" opacity="0.85"/>`,
-		(x, c) =>
-			`<circle cx="${x + sw * 0.5}" cy="${top + 22}" r="4.5" fill="${c}"/>`,
-	];
 	const swatches = SCENES.map((scene, i) => {
 		const x = left + i * (sw + gap);
-		const [ground, middle, sky, light] = scene.palette;
+		const { photo, fx, fy, zoom } = scene.still;
 		const parts = headingParts(facts[i]?.heading ?? "");
 		return `<g clip-path="url(#s${i})">
-			<rect x="${x}" y="${top}" width="${sw}" height="${sh}" fill="${sky}"/>
-			<rect x="${x}" y="${top + sh * 0.52}" width="${sw}" height="${sh * 0.48}" fill="${middle}"/>
-			<rect x="${x}" y="${top + sh * 0.76}" width="${sw}" height="${sh * 0.24}" fill="${ground}"/>
-			${accents[i]?.(x, light) ?? ""}
+			${photoImage(photo, { x, y: top, w: sw, h: sh }, fx, fy, zoom)}
 		</g>
 		<text x="${x}" y="${top + sh + 22}" ${SANS} font-size="12.5" font-weight="600" fill="${INK}">${i + 1}</text>
 		<text x="${x + 16}" y="${top + sh + 22}" ${SCRIPT_FONT} font-size="12.5" fill="${INK}">${escapeXml((scene.short || parts.place).toUpperCase())}</text>
@@ -360,7 +266,7 @@ export function colourScript(facts: SceneFacts[]): Picture {
 	const body = `
 	<rect width="${w}" height="${h}" fill="${PAPER}"/>
 	<text x="${left}" y="42" ${SANS} font-size="20" font-weight="600" fill="${INK}">Colour script</text>
-	<text x="${w - left}" y="42" text-anchor="end" ${SANS} font-size="13" fill="${MUTED}">The only warm light is the lamp's, until the last shot.</text>
+	<text x="${w - left}" y="42" text-anchor="end" ${SANS} font-size="13" fill="${MUTED}">One still per scene, in the order they play.</text>
 	${swatches}`;
 	return { name: "colour-script", w, h, svg: svg(w, h, body, clips) };
 }

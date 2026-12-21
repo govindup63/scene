@@ -208,12 +208,13 @@ export const CARD_KEY = {
 
 export const PEOPLE: {
 	name: CharacterName;
-	portrait: string;
+	// A crop of an archival photograph (see photos/CREDITS.md), pinned as visual reference.
+	portrait: { photo: string; fx: number; fy: number; zoom: number };
 	cards: Record<keyof typeof CARD_KEY, string>;
 }[] = [
 	{
 		name: "Nell",
-		portrait: "nell",
+		portrait: { photo: "woman-in-a-dark-coat", fx: 0.5, fy: 0.42, zoom: 1.15 },
 		cards: {
 			want: "To be asked to stay, not told to.",
 			unsaid: "She came back for him, not for the lamp.",
@@ -223,7 +224,7 @@ export const PEOPLE: {
 	},
 	{
 		name: "August",
-		portrait: "august",
+		portrait: { photo: "lighthouse-keeper", fx: 0.3, fy: 0.36, zoom: 1.55 },
 		cards: {
 			want: "To see the lamp go out properly, with Nell there.",
 			unsaid: 'Never says "automated". He says "the letter".',
@@ -233,7 +234,7 @@ export const PEOPLE: {
 	},
 	{
 		name: "Tomas",
-		portrait: "tomas",
+		portrait: { photo: "surveyors-at-a-cairn", fx: 0.42, fy: 0.62, zoom: 1.2 },
 		cards: {
 			want: "To do the job well and be gone before the tide.",
 			unsaid: "He asked to be sent to Brannock Point.",
@@ -244,54 +245,55 @@ export const PEOPLE: {
 ];
 
 // One entry per scene, in script order. `tension` is the writer's own reading of each scene,
-// from 0 to 10; `turn` is the moment that changes it, and whose moment it is. The colours are
-// each scene's palette for the colour script: ground, middle, sky or wall, and the light.
+// from 0 to 10; `turn` is the moment that changes it, and whose moment it is. `still` is the
+// crop of a photograph that stands for the scene in the colour script: which photograph, the
+// point to centre on (0 to 1 across and down), and how far to zoom in past covering the swatch.
 export const SCENES: {
 	short: string;
 	tension: number;
 	turn?: { label: string; who: CharacterName };
-	palette: [string, string, string, string];
+	still: { photo: string; fx: number; fy: number; zoom: number };
 }[] = [
 	{
 		short: "The point",
 		tension: 2.5,
 		turn: { label: "The lamp goes dark", who: "Nell" },
-		palette: ["#7a8590", "#a7b1b5", "#d4d6d0", "#e9d9a8"],
+		still: { photo: "lighthouse-at-dawn", fx: 0.5, fy: 0.42, zoom: 1.5 },
 	},
 	{
 		short: "Lamp room",
 		tension: 5,
 		turn: { label: '"Whose funeral?"', who: "August" },
-		palette: ["#4a3a26", "#8a6a3c", "#c79a52", "#f2cf7a"],
+		still: { photo: "fresnel-lens", fx: 0.5, fy: 0.5, zoom: 1.3 },
 	},
 	{
 		short: "Causeway",
 		tension: 6,
 		turn: { label: "The tide takes the car", who: "Tomas" },
-		palette: ["#6f6a5e", "#97a2a4", "#c9d0cf", "#eef0ea"],
+		still: { photo: "lighthouse-at-low-tide", fx: 0.62, fy: 0.24, zoom: 1.7 },
 	},
 	{
 		short: "Stairs",
 		tension: 4,
-		palette: ["#8f9496", "#c3c6c3", "#e6e5df", "#f6f5f0"],
+		still: { photo: "lighthouse-stairs", fx: 0.55, fy: 0.5, zoom: 1.2 },
 	},
 	{
 		short: "Kitchen",
 		tension: 7.5,
 		turn: { label: '"I hated it for that."', who: "Tomas" },
-		palette: ["#231a14", "#5a3a22", "#a8602c", "#f0b44c"],
+		still: { photo: "keepers-kitchen", fx: 0.5, fy: 0.42, zoom: 1.7 },
 	},
 	{
 		short: "Gallery",
 		tension: 9,
 		turn: { label: "The key", who: "August" },
-		palette: ["#0f141a", "#1f2a35", "#34444f", "#f2cf7a"],
+		still: { photo: "lighthouse-at-night", fx: 0.5, fy: 0.55, zoom: 1.7 },
 	},
 	{
 		short: "The point",
 		tension: 5,
 		turn: { label: "A match in the lamp room", who: "Nell" },
-		palette: ["#7d8a94", "#b3bcbf", "#dcdcd5", "#f4a261"],
+		still: { photo: "lighthouse-at-dawn", fx: 0.86, fy: 0.64, zoom: 2.4 },
 	},
 ];
 

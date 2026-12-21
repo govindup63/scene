@@ -4,7 +4,7 @@
 //
 // It starts nothing itself. Point it at an instance that is safe to write to (a fresh one is
 // best): it signs up a throwaway account there and builds a sample project, "Low Tide". The
-// script is imported through the interface; the charts and portraits on its boards are drawn by
+// script is imported through the interface; the charts on its boards are drawn by
 // scripts/showcase/art.ts, the photographs come from scripts/showcase/photos/, and all of them
 // are uploaded and placed on the boards at exact positions (scripts/showcase/layout.ts). Sign-up has to be open on that instance. See
 // docs/development.md.
@@ -31,6 +31,7 @@ import { foghornWav } from "./showcase/sound";
 import {
 	CHARACTER_COLOURS,
 	type CharacterName,
+	PEOPLE,
 	SCRIPT,
 } from "./showcase/story";
 
@@ -350,7 +351,17 @@ async function buildProject(browser: Browser) {
 		art.colourScript(facts),
 		art.relationships(),
 		art.plan(),
-		...art.portraits(),
+		...PEOPLE.map(({ name, portrait }) =>
+			photo(
+				`portrait-${name.toLowerCase()}`,
+				portrait.photo,
+				134,
+				178,
+				portrait.fx,
+				portrait.fy,
+				portrait.zoom,
+			),
+		),
 		...BAND_PHOTOS.map(({ name, w, fx, fy }) =>
 			photo(name, name, w, MAIN.band.h, fx, fy),
 		),
@@ -495,18 +506,20 @@ async function takeScreenshots(
 		await shoot(page, `desk-${theme}`, { photographs: true });
 
 		if (theme === "light") {
-			// Closer in, at 100% with the boards list hidden: the frames, the relationship map,
-			// the sound, and the arrow from August to the turn he makes on the chart.
+			// Closer in, one step out from 100% with the boards list hidden: August's and
+			// Tomas's frames with their portraits, the sound, and the row of photographs, with
+			// empty board under the photographs where the tools float.
 			await page.getByRole("button", { name: "Hide boards" }).click();
 			await page.getByRole("button", { name: "Reset zoom to 100%" }).click();
+			await page.getByRole("button", { name: "Zoom out" }).click();
 			await page.waitForTimeout(400);
-			await panTo(page, MAIN.frames.x + 642, 384);
+			await panTo(page, 1250, 790);
 			await page.waitForFunction(() =>
 				[...document.images].every(
 					(image) => image.complete && image.naturalWidth > 0,
 				),
 			);
-			await shoot(page, "desk-detail-light");
+			await shoot(page, "desk-detail-light", { photographs: true });
 
 			// The same board read as a document.
 			await page.getByRole("button", { name: "Show boards" }).click();
@@ -516,7 +529,7 @@ async function takeScreenshots(
 					(image) => image.complete && image.naturalWidth > 0,
 				),
 			);
-			await shoot(page, "desk-document-light");
+			await shoot(page, "desk-document-light", { photographs: true });
 		}
 		await context.close();
 	}

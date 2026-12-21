@@ -63,12 +63,12 @@ board can also be read as a document, in an order you choose.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/desk-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/desk-light.webp">
-  <img alt="The Desk, showing a board for a short film called Low Tide: a tension chart and a colour script of its seven scenes, character frames for Nell, August, and Tomas, each with a portrait and four index cards tagged in colour, a map of how the three are tied together, a foghorn sound shown as a ring waveform, a link, a row of six photographs (a lighthouse at dawn, a Fresnel lens, a lighthouse on rocks at low tide, a spiral stair, a lighthouse beam at night, and a keeper's kitchen), a ring drawn in red pencil, and arrows between them" src="docs/assets/desk-light.webp">
+  <img alt="The Desk, showing a board for a short film called Low Tide: a tension chart, a colour script of photographic stills for its seven scenes, character frames for Nell, August, and Tomas, each with an archival photograph pinned as reference and four index cards tagged in colour, a map of how the three are tied together, a foghorn sound shown as a ring waveform, a link, a row of six photographs (a lighthouse at dawn, a Fresnel lens, a lighthouse on rocks at low tide, a spiral stair, a lighthouse beam at night, and a keeper's kitchen), a ring drawn in red pencil, and arrows between them" src="docs/assets/desk-light.webp">
 </picture>
 
-<img alt="Closer in on the same board at 100%: the frames for Nell and August with their portraits and index cards, an arrow from August's frame to the turn he makes on the tension chart, the relationship map, a link, a note, and the foghorn's ring waveform" src="docs/assets/desk-detail-light.png">
+<img alt="Closer in on the same board: the frames for August and Tomas with their reference photographs and index cards, part of the colour script, a link, a note, the foghorn's ring waveform with an arrow to a photograph of a keeper's kitchen, and the row of photographs along the bottom: a lens, a lighthouse on rocks at low tide, a spiral stair, a beam at night, and the kitchen" src="docs/assets/desk-detail-light.webp">
 
-<img alt="The same board read as a document: the logline, a note to fix, the key to the card colours, the tension chart, and the colour script, one after another in a single column" src="docs/assets/desk-document-light.png">
+<img alt="The same board read as a document: the logline, a note to fix, the key to the card colours, the tension chart, and the colour script of photographic stills, one after another in a single column" src="docs/assets/desk-document-light.webp">
 
 ### Characters link the two
 

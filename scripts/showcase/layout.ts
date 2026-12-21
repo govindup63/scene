@@ -191,7 +191,14 @@ export function mainBoard(
 			characterRef: characters[person.name],
 		});
 		add(
-			picture(files, `portrait-${person.portrait}`, fx + 20, fy + 52, 134, 178),
+			picture(
+				files,
+				`portrait-${person.name.toLowerCase()}`,
+				fx + 20,
+				fy + 52,
+				134,
+				178,
+			),
 		);
 		order.forEach((kind, k) => {
 			const cx = fx + 174 + (k % 2) * (199 + 10);
