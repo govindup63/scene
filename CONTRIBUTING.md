@@ -91,7 +91,8 @@ them in the same pull request.
    bun run e2e     # Playwright end-to-end suite in Chromium
    ```
 
-   CI runs the same three commands and a Docker build on every pull request.
+   CI runs the same three commands on every pull request that changes code, and builds the
+   Docker image when something the image is built from changes.
 3. You ran the change for real, in the browser or against a running server, and say what you
    did.
 4. Interface changes match `DESIGN.md`, and the pull request has before and after screenshots in

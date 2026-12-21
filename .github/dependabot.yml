@@ -1,8 +1,7 @@
-# Weekly version updates. Minor and patch updates arrive as one grouped pull request per
-# ecosystem. Major updates are left out of the group, so each arrives as its own pull request,
-# because they are the ones that need reading. `open-pull-requests-limit` counts the group as one
-# pull request, so at most a couple of major updates wait at a time; the next ones come once those
-# are merged or closed.
+# Monthly version updates, to keep the number of CI runs down. Minor and patch updates arrive
+# as one grouped pull request per ecosystem. Major updates are left out of the group, so each
+# arrives as its own pull request, because they are the ones that need reading. At most one
+# pull request per ecosystem waits at a time; the next comes once it is merged or closed.
 #
 # "bun" is Dependabot's ecosystem for bun.lock. It does version updates only; Dependabot does not
 # open security updates for Bun.
@@ -11,8 +10,8 @@ updates:
   - package-ecosystem: bun
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 3
+      interval: monthly
+    open-pull-requests-limit: 1
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -20,8 +19,8 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 2
+      interval: monthly
+    open-pull-requests-limit: 1
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -29,8 +28,8 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 2
+      interval: monthly
+    open-pull-requests-limit: 1
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -40,8 +39,8 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 2
+      interval: monthly
+    open-pull-requests-limit: 1
     ignore:
       - dependency-name: postgres
         update-types: ["version-update:semver-major"]

@@ -1,9 +1,23 @@
 name: CI
 
+# One job, so a run pays for one machine and one install. Changes that touch only
+# docs do not start it.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/dependabot.yml"
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/dependabot.yml"
 
 permissions:
   contents: read
@@ -17,54 +31,8 @@ env:
   NODE_VERSION: "26"
 
 jobs:
-  check:
-    name: Lint and types
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          package-manager-cache: false
-      - uses: actions/cache@v6
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
-      - run: bun run check
-
-  test:
-    name: Unit and integration tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          package-manager-cache: false
-      - uses: actions/cache@v6
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
-      - run: bun run test
-
-  e2e:
-    name: End-to-end tests
+  checks:
+    name: Checks and tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -84,6 +52,10 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
+      - name: Lint and types
+        run: bun run check
+      - name: Unit and integration tests
+        run: bun run test
       - name: Read the Playwright version
         id: playwright
         working-directory: apps/web
@@ -102,7 +74,8 @@ jobs:
         if: steps.browser-cache.outputs.cache-hit == 'true'
         working-directory: apps/web
         run: bunx playwright install-deps chromium
-      - run: bun run e2e
+      - name: End-to-end tests
+        run: bun run e2e
       - name: Upload traces and the report
         if: failure()
         uses: actions/upload-artifact@v7
@@ -112,20 +85,4 @@ jobs:
             apps/web/test-results/
             apps/web/playwright-report/
           if-no-files-found: ignore
-          retention-days: 14
-
-  docker:
-    name: Docker image builds
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          retention-days: 3
