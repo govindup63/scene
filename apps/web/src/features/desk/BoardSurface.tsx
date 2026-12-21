@@ -114,7 +114,11 @@ function Surface({
 	const focus = useFocusParam(store);
 	// The board fits its view once, when its content has arrived. Fitting to this device's copy
 	// alone could frame part of the board when edits made elsewhere are still on their way.
+	// A writer who has started working before then keeps the view they are working in.
 	const fitted = useRef(focus.focusing);
+	const keepView = useCallback(() => {
+		fitted.current = true;
+	}, []);
 	const nodesRef = useRef(nodes);
 	nodesRef.current = nodes;
 
@@ -348,6 +352,10 @@ function Surface({
 					aria-label="Board"
 					aria-roledescription="board"
 					data-testid="board-surface"
+					onPointerDownCapture={keepView}
+					onWheelCapture={keepView}
+					onKeyDownCapture={keepView}
+					onDropCapture={keepView}
 					className={`absolute inset-0 ${tool === "text" ? "[&_.react-flow__pane]:cursor-text" : ""}`}
 					onDragOver={onDragOver}
 					onDrop={onDrop}

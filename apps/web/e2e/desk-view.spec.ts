@@ -144,3 +144,25 @@ test("the selected item resizes from the keyboard, and the size is kept", async 
 		.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
 	expect((after?.width ?? 0) / level).toBeCloseTo(before.width + 2 * 8 + 32, 0);
 });
+
+test("a board the writer has already touched does not move when the server's copy arrives", async ({
+	browser,
+}) => {
+	const { writer, projectId, boardId } = await setUp("Steady", browser);
+	const { page } = writer;
+	await page.routeWebSocket(/\/collab/, (socket) => {
+		const server = socket.connectToServer();
+		server.onMessage((message) => {
+			setTimeout(() => socket.send(message), 1500);
+		});
+		socket.onMessage((message) => server.send(message));
+	});
+	await page.goto(`/p/${projectId}/desk/${boardId}`);
+	await expect(board(page)).toBeVisible();
+	await addNote(page, 300, 200, "Early");
+	const note = page.getByLabel("Note");
+	const before = await note.boundingBox();
+	await expect(page.getByText("Saved")).toBeVisible();
+	await page.waitForTimeout(600);
+	expect(await note.boundingBox()).toEqual(before);
+});
