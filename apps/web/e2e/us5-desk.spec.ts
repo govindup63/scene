@@ -471,17 +471,24 @@ test("an audio card shows a ring waveform to click, scrub, and step through, pla
 		audio.evaluate((el: HTMLAudioElement) => el.currentTime);
 
 	// The ring runs clockwise from twelve o'clock. Click at six: playback jumps to half way.
-	const box = await slider.boundingBox();
+	// The card can still be settling into place, so wait until the ring stops moving.
+	let box = await slider.boundingBox();
+	await expect(async () => {
+		const previous = box;
+		box = await slider.boundingBox();
+		expect(box).toEqual(previous);
+	}).toPass({ intervals: [250] });
 	if (!box) throw new Error("not on screen");
+	const ring = box;
 	const onRing = (fraction: number) => ({
 		x:
-			box.x +
-			box.width / 2 +
-			box.width * 0.4 * Math.sin(fraction * 2 * Math.PI),
+			ring.x +
+			ring.width / 2 +
+			ring.width * 0.4 * Math.sin(fraction * 2 * Math.PI),
 		y:
-			box.y +
-			box.height / 2 -
-			box.height * 0.4 * Math.cos(fraction * 2 * Math.PI),
+			ring.y +
+			ring.height / 2 -
+			ring.height * 0.4 * Math.cos(fraction * 2 * Math.PI),
 	});
 	const card = page.locator(".react-flow__node-audio");
 	const cardBefore = await card.boundingBox();
