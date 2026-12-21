@@ -18,7 +18,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/script-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/script-light.png">
-  <img alt="The Page in Scene: a film script on a Letter sheet, with the scene list on the left" src="docs/assets/script-light.png">
+  <img alt="The Page in Scene: the kitchen scene of a film script on a Letter sheet, with the list of seven scenes and their lengths in eighths on the left" src="docs/assets/script-light.png">
 </picture>
 
 ## Why Scene
@@ -51,7 +51,7 @@ them. There's a
 scene list with lengths in eighths, character and location completion, a title page, and a focus
 mode that hides everything but the page. Work saves on its own.
 
-<img alt="Focus mode: only the script page, with the line being written near the middle of the window" src="docs/assets/focus-light.png">
+<img alt="Focus mode: only the script page, with the line being written near the middle of the window and no bars or panels" src="docs/assets/focus-light.png">
 
 ### The Desk
 
@@ -61,10 +61,14 @@ the board, and join things with arrows. A project can have as many boards as you
 board can also be read as a document, in an order you choose.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/desk-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/desk-light.png">
-  <img alt="The Desk: character frames for Nell, August, and Tomas, index cards in four colours, a picture of a lighthouse, a sound file, a link, and two arrows" src="docs/assets/desk-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/desk-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/desk-light.webp">
+  <img alt="The Desk, showing a board for a short film called Low Tide: a tension chart and a colour script of its seven scenes, character frames for Nell, August, and Tomas, each with a portrait and four index cards tagged in colour, a map of how the three are tied together, a foghorn sound shown as a ring waveform, a link, a row of six photographs (a lighthouse at dawn, a Fresnel lens, a lighthouse on rocks at low tide, a spiral stair, a lighthouse beam at night, and a keeper's kitchen), a ring drawn in red pencil, and arrows between them" src="docs/assets/desk-light.webp">
 </picture>
+
+<img alt="Closer in on the same board at 100%: the frames for Nell and August with their portraits and index cards, an arrow from August's frame to the turn he makes on the tension chart, the relationship map, a link, a note, and the foghorn's ring waveform" src="docs/assets/desk-detail-light.png">
+
+<img alt="The same board read as a document: the logline, a note to fix, the key to the card colours, the tension chart, and the colour script, one after another in a single column" src="docs/assets/desk-document-light.png">
 
 ### Characters link the two
 
@@ -120,8 +124,10 @@ whether anyone can sign up or only people with an invitation.
 No comments, named drafts, or beat board. No Final Draft (`.fdx`)
 import or export, and no find and replace. Uploads go to local disk, not S3 or another object
 store. Scene sends no email: invitations and password resets are links you pass on yourself.
-Phones and tablets can read a script but are not a writing target. [`docs/roadmap.md`](docs/roadmap.md)
-says what comes next.
+PDF export covers Latin text only; Scene names the lines it cannot draw before it exports. Phones
+and tablets can read a script but are not a writing target, and only Chromium has been tested.
+The Reader has not yet been run against a real model. [`docs/roadmap.md`](docs/roadmap.md) says
+what comes next.
 
 ## Try it
 
@@ -200,3 +206,7 @@ run a changed version as a service that other people use over a network, you hav
 people the source of your changes under the same licence.
 
 Copyright (C) 2026 Govind Pandey.
+
+Image credits: the photographs on the sample boards in the screenshots are public domain or CC0,
+and are not covered by the AGPL. Each one's source, author, and licence is listed in
+[`scripts/showcase/photos/CREDITS.md`](scripts/showcase/photos/CREDITS.md).

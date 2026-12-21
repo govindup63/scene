@@ -112,10 +112,10 @@ bunx biome check --write .
 in-memory PGlite and open real Hocuspocus connections in process. On the last run:
 
 ```text
-@scene/shared test:       Tests  31 passed (31)
-@scene/script test:       Tests  119 passed (119)
-@scene/web test:       Tests  701 passed (701)
-@scene/server test:       Tests  90 passed (90)
+@scene/shared test:       Tests  37 passed (37)
+@scene/script test:       Tests  121 passed (121)
+@scene/web test:       Tests  1004 passed (1004)
+@scene/server test:       Tests  181 passed (181)
 ```
 
 What each folder of tests covers:
@@ -220,8 +220,17 @@ bun run screenshots http://localhost:4441
 ```
 
 It writes `projects-light.png`, `script-light.png`, `script-dark.png`, `focus-light.png`,
-`desk-light.png`, `desk-dark.png`, and `social-preview.png` to `docs/assets/`. A run takes about a
-minute and needs Chromium for Playwright (`bunx playwright install chromium` from `apps/web`).
+`desk-light.webp`, `desk-dark.webp`, `desk-detail-light.png`, `desk-document-light.png`, and
+`social-preview.png` to `docs/assets/`. The PNG screenshots are saved with a palette of at most
+256 colours (`scripts/showcase/png.ts`), which keeps them to about a third of the size. The two
+whole-board screenshots show photographs, which band in 256 colours, so they are WebP. A run takes
+under a minute, needs no network, and needs Chromium for Playwright (`bunx playwright install
+chromium` from `apps/web`).
+
+The sample project's boards are made in `scripts/showcase/`: the script and the board's text in
+`story.ts`, the charts and portraits in `art.ts`, where everything sits in `layout.ts`, and the
+photographs in `photos/`, with their sources and licences in `photos/CREDITS.md`. Only add a
+photograph that is public domain or CC0 on its own source page, and list it there.
 
 Run it after an interface change and commit the new images with the change.
 
