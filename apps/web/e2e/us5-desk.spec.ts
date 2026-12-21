@@ -488,7 +488,7 @@ test("an audio card shows a ring waveform to click, scrub, and step through, pla
 	const half = onRing(0.5);
 	await page.mouse.click(half.x, half.y);
 	await expect.poll(value).toBeCloseTo(10, 0);
-	expect(await currentTime()).toBeCloseTo(10, 0);
+	await expect.poll(currentTime).toBeCloseTo(10, 0);
 	await expect(slider).toHaveAttribute("aria-valuetext", "0:10 of 0:20");
 
 	// Drag around it: the time follows the pointer, and the card stays where it is.
@@ -501,7 +501,7 @@ test("an audio card shows a ring waveform to click, scrub, and step through, pla
 	}
 	await expect.poll(value).toBeCloseTo(14, 0);
 	await page.mouse.up();
-	expect(await currentTime()).toBeCloseTo(14, 0);
+	await expect.poll(currentTime).toBeCloseTo(14, 0);
 	expect(await card.boundingBox()).toEqual(cardBefore);
 
 	// The keyboard steps 5 seconds, and Home goes back to the start.
