@@ -66,6 +66,7 @@ export async function setup(
 		publicUrl: PUBLIC_URL,
 		authSecret: "test-secret-that-is-long-enough-for-better-auth",
 		trustProxy: false,
+		readerScripted: false,
 		...options.config,
 	};
 	const scene = createScene({ db: handle.db, config });

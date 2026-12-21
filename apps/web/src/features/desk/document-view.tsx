@@ -6,6 +6,7 @@ import { IconButton } from "../../components/IconButton";
 import { api } from "../../lib/api";
 import { CharacterName } from "../characters/frame";
 import { type DocumentEntry, documentEntries } from "../characters/sections";
+import { CardMark, ImageDescription } from "../reader/desk/marks";
 import { DeskContext, type DeskContextValue, useDesk } from "./context";
 import { AttachmentLink } from "./items/AttachmentNode";
 import { AudioPlayer } from "./items/AudioPlayer";
@@ -25,30 +26,34 @@ function ItemBody({ item }: { item: DeskItem }) {
 			return (
 				<div className={`${noteClass} ${frameClass(false)}`}>
 					<NoteTag item={item} />
+					<CardMark source={item.source} />
 					<BoundTextarea
 						text={item.text}
 						label="Note"
 						readOnly={!canEdit}
 						onChange={(value) => store.setText(item.id, value)}
-						className="text-body"
+						className={`text-body ${item.source ? "pr-5" : ""}`}
 					/>
 				</div>
 			);
 		case "image":
 			return (
-				<a
-					href={api.files.url(item.fileId)}
-					target="_blank"
-					rel="noreferrer"
-					className={`block w-fit max-w-full border-rule ${cardSurface}`}
-				>
-					<img
-						src={api.files.url(item.fileId)}
-						alt={item.fileName}
-						loading="lazy"
-						className="block max-h-[70vh] max-w-full"
-					/>
-				</a>
+				<>
+					<a
+						href={api.files.url(item.fileId)}
+						target="_blank"
+						rel="noreferrer"
+						className={`block w-fit max-w-full border-rule ${cardSurface}`}
+					>
+						<img
+							src={api.files.url(item.fileId)}
+							alt={item.description || item.fileName}
+							loading="lazy"
+							className="block max-h-[70vh] max-w-full"
+						/>
+					</a>
+					<ImageDescription item={item} />
+				</>
 			);
 		case "audio":
 			return (
@@ -174,16 +179,18 @@ const Entry = memo(function Entry({
 // their name. Text is bound to the same Y.Text, so edits here show on the board.
 export function DocumentView({
 	store,
+	boardId,
 	canEdit,
 }: {
 	store: BoardStore;
+	boardId: string;
 	canEdit: boolean;
 }) {
 	const items = useBoardItems(store);
 	const entries = useMemo(() => documentEntries(items), [items]);
 	const context = useMemo<DeskContextValue>(
-		() => ({ store, canEdit, focusId: null, clearFocus: noop }),
-		[store, canEdit],
+		() => ({ store, boardId, canEdit, focusId: null, clearFocus: noop }),
+		[store, boardId, canEdit],
 	);
 	return (
 		<DeskContext.Provider value={context}>

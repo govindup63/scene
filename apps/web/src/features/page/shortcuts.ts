@@ -4,6 +4,10 @@ import { isShortcut } from "../../lib/keys";
 export const FOCUS_SHORTCUT = "Mod-Shift-F";
 export const TITLE_PAGE_SHORTCUT = "Mod-Alt-T";
 export const MARGIN_SHORTCUT = "Mod-\\";
+// Opens the Reader, on the Script and on the Desk.
+export const READER_SHORTCUT = "Mod-J";
+// Opens the Reader's blue pencil at the cursor or selection, on the Script.
+export const PENCIL_SHORTCUT = "Mod-Shift-J";
 
 export function pageShortcut(
 	event: KeyboardEvent,

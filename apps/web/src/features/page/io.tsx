@@ -8,7 +8,7 @@ import {
 	serializeFountain,
 } from "@scene/script";
 import type { Editor } from "@tiptap/core";
-import { ChevronDown, Download } from "lucide-react";
+import { ChevronDown, Download, Glasses } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type * as Y from "yjs";
 import { Button } from "../../components/Button";
@@ -25,6 +25,8 @@ import { ErrorText } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useCollabDoc } from "../../lib/collab";
 import { useProject } from "../projects/ProjectContext";
+import { CoverageDialog } from "../reader/coverage/CoverageDialog";
+import { useProjectReader } from "../reader/state";
 import { usePageState } from "./context";
 import { fragmentToPm, replaceFragment } from "./fragment";
 import { readTitlePage, replaceTitlePage } from "./TitlePageEditor";
@@ -36,11 +38,11 @@ export function currentScript(editor: Editor, doc: Y.Doc): Script {
 	};
 }
 
-function fileBase(name: string): string {
+export function fileBase(name: string): string {
 	return name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "script";
 }
 
-function download(data: BlobPart, type: string, fileName: string) {
+export function download(data: BlobPart, type: string, fileName: string) {
 	const url = URL.createObjectURL(new Blob([data], { type }));
 	const link = document.createElement("a");
 	link.href = url;
@@ -98,6 +100,8 @@ export function ExportMenu() {
 	} | null>(null);
 	const [importError, setImportError] = useState<unknown>(null);
 	const [exporting, setExporting] = useState(false);
+	const [coverageOpen, setCoverageOpen] = useState(false);
+	const { state: reader } = useProjectReader();
 
 	const onPage = editor !== null && doc !== null;
 	const ready = onPage || background !== null;
@@ -202,6 +206,17 @@ export function ExportMenu() {
 							Import Fountain…
 						</MenuItem>
 					) : null}
+					{reader?.canUse ? (
+						<>
+							<MenuSeparator />
+							<MenuItem
+								icon={<Glasses size={16} strokeWidth={1.5} />}
+								onSelect={() => setCoverageOpen(true)}
+							>
+								Coverage
+							</MenuItem>
+						</>
+					) : null}
 					{can("download-archive") ? (
 						<>
 							<MenuSeparator />
@@ -214,6 +229,7 @@ export function ExportMenu() {
 					) : null}
 				</MenuContent>
 			</Menu>
+			<CoverageDialog open={coverageOpen} onOpenChange={setCoverageOpen} />
 			{wantBackground && !onPage ? (
 				<BackgroundScript projectId={project.id} onSynced={setBackground} />
 			) : null}

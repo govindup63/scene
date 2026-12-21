@@ -16,7 +16,12 @@ import { TOOLS } from "../src/features/desk/tools";
 import { CueLinks, setCueLinks } from "../src/features/page/cue-links";
 import { ELEMENT_SHORTCUTS } from "../src/features/page/keymap";
 import { ELEMENT_LABELS } from "../src/features/page/schema";
-import { pageShortcut } from "../src/features/page/shortcuts";
+import {
+	PENCIL_SHORTCUT,
+	pageShortcut,
+	READER_SHORTCUT,
+} from "../src/features/page/shortcuts";
+import { useReaderShortcut } from "../src/features/reader/shortcut";
 import { isShortcut } from "../src/lib/keys";
 import { mockFetch, signedIn } from "./helpers";
 import { cursorIn, el, makeEditor } from "./page-helpers";
@@ -179,6 +184,41 @@ describe("every listed shortcut has a handler", () => {
 		expect(pageShortcut(seen)).toBe(action);
 	});
 
+	it.each(["Script", "Desk"])(
+		"%s: Ask the Reader goes to the Reader when it is there, and is left alone when not",
+		(group) => {
+			const entry = entries.find(
+				(e) => e.group === group && e.label === "Ask the Reader",
+			);
+			expect(entry?.keys).toBe("Mod-J");
+			let present = true;
+			const open = vi.fn(() => present);
+			renderHook(() => useReaderShortcut(open));
+			expect(press(entry?.keys ?? "")).toBe(false);
+			expect(open).toHaveBeenCalledTimes(1);
+			present = false;
+			// Nothing to open: the browser keeps the key.
+			expect(press(entry?.keys ?? "")).toBe(true);
+		},
+	);
+
+	it("Script: Blue pencil opens the blue pencil when it can be used, and is left alone when not", () => {
+		const entry = entries.find(
+			(e) => e.group === "Script" && e.label === "Blue pencil",
+		);
+		expect(entry?.keys).toBe(PENCIL_SHORTCUT);
+		let usable = true;
+		const open = vi.fn(() => usable);
+		renderHook(() => useReaderShortcut(open, PENCIL_SHORTCUT));
+		expect(press(entry?.keys ?? "")).toBe(false);
+		expect(open).toHaveBeenCalledTimes(1);
+		usable = false;
+		expect(press(entry?.keys ?? "")).toBe(true);
+		// Mod-J alone is not the blue pencil's key.
+		press(READER_SHORTCUT);
+		expect(open).toHaveBeenCalledTimes(2);
+	});
+
 	it("Script: Leave focus mode is Escape", () => {
 		const entry = entries.find((e) => e.label === "Leave focus mode");
 		expect(entry?.keys).toBe("Escape");
@@ -312,6 +352,9 @@ describe("every listed shortcut has a handler", () => {
 			"Script/Focus mode",
 			"Script/Leave focus mode",
 			"Script/Title page",
+			"Script/Ask the Reader",
+			"Script/Blue pencil",
+			"Desk/Ask the Reader",
 			...TOOLS.map((tool) => `Desk/${tool.label}`),
 			"Desk/Back to Select",
 			"Desk/Duplicate",

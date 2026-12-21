@@ -3,6 +3,7 @@ import type { BoardStore } from "./store";
 
 export interface DeskContextValue {
 	store: BoardStore;
+	boardId: string;
 	canEdit: boolean;
 	// The text item that should take focus when it mounts (set right after creating it).
 	focusId: string | null;

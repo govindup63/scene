@@ -79,4 +79,36 @@ describe("shortcut sheet", () => {
 			await screen.findByRole("dialog", { name: "Keyboard shortcuts" }),
 		).toBeInTheDocument();
 	});
+
+	it("lists the Reader's key only when a model is connected", async () => {
+		const reader = { connected: false, providerLabel: null, model: null };
+		mockFetch({
+			...signedIn,
+			"GET /api/projects": { body: { projects: [] } },
+			"GET /api/reader": () => ({ body: { ...reader, transcription: false } }),
+		});
+		renderAt("/");
+		await screen.findByRole("heading", { name: "Projects" });
+		const user = userEvent.setup();
+		await user.keyboard("?");
+		let sheet = await screen.findByRole("dialog", {
+			name: "Keyboard shortcuts",
+		});
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(within(sheet).queryByText("Ask the Reader")).toBeNull();
+		await user.keyboard("{Escape}");
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("dialog", { name: "Keyboard shortcuts" }),
+			).not.toBeInTheDocument(),
+		);
+
+		reader.connected = true;
+		await user.keyboard("?");
+		sheet = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+		const script = within(sheet).getByRole("region", { name: "Script" });
+		expect(
+			await within(script).findByText("Ask the Reader"),
+		).toBeInTheDocument();
+	});
 });

@@ -16,6 +16,14 @@ import { Tooltip } from "../../components/Tooltip";
 const FULL_GRID = 0.6;
 const NO_GRID = 0.2;
 
+// A board opens as large as it can. The bottom keeps more room because the tools float there.
+export const FIT_PADDING = {
+	top: "5%",
+	right: "5%",
+	bottom: "14%",
+	left: "5%",
+} as const;
+
 export function gridOpacity(zoom: number): number {
 	return Math.min(1, Math.max(0, (zoom - NO_GRID) / (FULL_GRID - NO_GRID)));
 }
@@ -110,7 +118,7 @@ export function ZoomCluster() {
 					tooltipSide="top"
 					icon={<Maximize {...icon} />}
 					onClick={() =>
-						void fitView({ padding: "20%", maxZoom: 1, ...motion() })
+						void fitView({ padding: FIT_PADDING, maxZoom: 1, ...motion() })
 					}
 				/>
 			</fieldset>

@@ -114,6 +114,11 @@ export const projects = pgTable("projects", {
 	}),
 	createdAt: createdAt(),
 	updatedAt: updatedAt(),
+	readerEnabled: boolean("reader_enabled").notNull().default(false),
+	readerEnabledBy: text("reader_enabled_by").references(() => user.id, {
+		onDelete: "set null",
+	}),
+	readerEnabledAt: timestamp("reader_enabled_at", { withTimezone: true }),
 });
 
 export const memberships = pgTable(
@@ -229,4 +234,39 @@ export const ydocs = pgTable(
 		updatedAt: updatedAt(),
 	},
 	(t) => [index("ydocs_project_id_idx").on(t.projectId)],
+);
+
+// One row, id 1. The key is AES-256-GCM encrypted with a key derived from the instance secret.
+export const readerSettings = pgTable("reader_settings", {
+	id: integer("id").primaryKey(),
+	kind: text("kind"),
+	baseUrl: text("base_url"),
+	model: text("model"),
+	apiKeyEncrypted: text("api_key_encrypted"),
+	keyLast4: text("key_last4"),
+	transcriptionModel: text("transcription_model"),
+	monthlyTokenLimit: bigint("monthly_token_limit", { mode: "number" }),
+	lastTestAt: timestamp("last_test_at", { withTimezone: true }),
+	lastTestOk: boolean("last_test_ok"),
+	lastTestMessage: text("last_test_message"),
+});
+
+export const readerUsage = pgTable(
+	"reader_usage",
+	{
+		id: text("id").primaryKey(),
+		// Kept when the project is deleted so the month's total still counts against the limit.
+		projectId: text("project_id").references(() => projects.id, {
+			onDelete: "set null",
+		}),
+		userId: text("user_id").references(() => user.id, {
+			onDelete: "set null",
+		}),
+		feature: text("feature").notNull(),
+		model: text("model").notNull(),
+		inputTokens: integer("input_tokens").notNull(),
+		outputTokens: integer("output_tokens").notNull(),
+		createdAt: createdAt(),
+	},
+	(t) => [index("reader_usage_created_at_idx").on(t.createdAt)],
 );

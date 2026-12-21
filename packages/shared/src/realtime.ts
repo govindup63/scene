@@ -6,6 +6,7 @@ export const statelessMessage = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("members-changed") }),
 	z.object({ type: z.literal("access-changed"), userId: z.string() }),
 	z.object({ type: z.literal("project-deleted") }),
+	z.object({ type: z.literal("reader-changed") }),
 ]);
 export type StatelessMessage = z.infer<typeof statelessMessage>;
 

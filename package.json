@@ -15,7 +15,8 @@
 		"check": "biome check . && bun run typecheck",
 		"test": "bun run --filter '*' test",
 		"e2e": "bun run --filter @scene/web e2e",
-		"screenshots": "bun scripts/screenshots.ts"
+		"screenshots": "bun scripts/screenshots.ts",
+		"reader:eval": "bun scripts/reader-eval.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.0.0",

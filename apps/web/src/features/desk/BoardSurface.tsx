@@ -52,7 +52,7 @@ import {
 	type ToolId,
 	toolForKey,
 } from "./tools";
-import { DotGrid, ZoomCluster } from "./zoom";
+import { DotGrid, FIT_PADDING, ZoomCluster } from "./zoom";
 
 // Notes carry a tag colour; drawings and arrows are drawn in theirs.
 function itemColor(item: DeskItem): RevisionColorName | null {
@@ -322,8 +322,8 @@ function Surface({
 
 	const clearFocus = useCallback(() => setFocusId(null), []);
 	const context = useMemo<DeskContextValue>(
-		() => ({ store, canEdit, focusId, clearFocus }),
-		[store, canEdit, focusId, clearFocus],
+		() => ({ store, boardId, canEdit, focusId, clearFocus }),
+		[store, boardId, canEdit, focusId, clearFocus],
 	);
 
 	return (
@@ -387,7 +387,7 @@ function Surface({
 						minZoom={0.1}
 						maxZoom={4}
 						fitView={initialFit}
-						fitViewOptions={{ maxZoom: 1, padding: "20%" }}
+						fitViewOptions={{ maxZoom: 1, padding: FIT_PADDING }}
 					>
 						<DotGrid />
 						<ZoomCluster />

@@ -12,6 +12,16 @@ start-up in every release; anything you have to do by hand is written under that
 
 ### Added
 
+- The Reader, Scene's script reader (`specs/003-the-reader/`). Off until an admin connects a
+  model on the admin page (OpenRouter with a key, or any OpenAI-compatible server at an address)
+  and a project's owner turns it on, after being told where the text goes. Writers can ask about
+  their script and boards with references that jump to the line, get notes in the margin,
+  get other ways to say a line in blue pencil, interview a character, have images described and
+  audio transcribed, and get coverage of a draft. Usage is counted per month, with an optional
+  limit. Built and tested against a scripted stand-in model; not yet measured against a real
+  one. `bun run reader:eval` measures the quality targets by hand.
+- `SCENE_READER_SCRIPTED`, for automated tests only.
+- The project archive includes the Reader's notes as `reader-notes.json`.
 - Contributor documents: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1),
   `SECURITY.md`, the Developer Certificate of Origin, and guides under `docs/` for development,
   architecture, self-hosting, and the roadmap.
@@ -22,6 +32,13 @@ start-up in every release; anything you have to do by hand is written under that
 ### Changed
 
 - `AGENT_RULES.md` is now `AGENTS.md`, with the rules that applied to one machine removed.
+- The Reader's saved API key is encrypted with a key made from `AUTH_SECRET`. If the secret
+  changes, an admin has to enter the key again.
+
+### Upgrading
+
+- A database migration adds the Reader's tables and columns (`0001_reader.sql`). It runs on its
+  own at start-up. Nothing else is needed; the Reader stays off until an admin connects a model.
 
 ## [0.1.0]
 

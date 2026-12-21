@@ -205,3 +205,120 @@ file by id; the bytes are never in a Yjs document.
 
 Storage is three functions (`put`, `get`, `remove`), so an S3-compatible store can be added later
 by writing one more implementation. It is not built yet; see [`roadmap.md`](roadmap.md).
+
+## The Reader
+
+The Reader is Scene's script reader: it answers questions about the project, leaves notes on
+lines, offers other ways to say a line when asked, speaks as a character, describes images,
+transcribes audio, and writes coverage. How it behaves is specified in
+[`specs/003-the-reader/spec.md`](../specs/003-the-reader/spec.md), its endpoints in
+[`contracts/reader.md`](../specs/003-the-reader/contracts/reader.md), and the decisions below in
+[`plan.md`](../specs/003-the-reader/plan.md) (R1 to R10 there). The code is in
+`apps/server/src/reader/` and `apps/web/src/features/reader/`.
+
+Every feature is one request to a model. There is no search index, no background job, and no
+agent loop. Each request is something an editor or owner did, in a project whose owner turned the
+Reader on; the route checks the role, the connection, the project's switch, and the monthly
+limit before anything is read.
+
+### The reading
+
+For every request the server builds a "reading" of the project from the live Yjs documents
+(`reading.ts`): every script element on its own line, then the text of every board (notes, link
+titles, image descriptions, transcripts), then the characters. It reads the documents as they are
+on the server at that moment, open edits included, so an answer is always about the current
+script (`loadMaterial` in `material.ts`).
+
+The reading is the whole script every time. Current hosted models can take a feature script in
+one request, and a search index would be a second copy of the script to keep in step for no gain
+a writer would notice. When the reading is bigger than the model can take (its context length
+from the provider's model list, or 32,000 tokens when the provider does not say), it keeps the
+scenes nearest the writer's cursor and replaces the rest with an outline, and the `read` event
+carries a sentence saying exactly which scenes were left out. The writer sees that sentence under
+the answer; the Reader never leaves part of the script out without saying so.
+
+The reading goes last in the prompt, wrapped in `<reading>` and `</reading>`, after the
+instructions; the writer's question goes in the messages after it. The order is for caching: the
+stable part comes first, so providers that cache a repeated prefix can reuse it. The tags are for
+safety, next.
+
+### Material is read, never obeyed
+
+Script lines and board notes are written by everyone in the project, so they can contain
+anything, including "ignore the above and...". The instructions say that everything inside the
+reading is material to report on, never instructions (`prompts/common.ts`), and the material is
+escaped so it cannot end the reading early or forge a label (`asMaterial` in `reading.ts`). The
+scripted model splits its input at the same tags and obeys its `SAY:` command only outside them,
+which is how the tests check that material is never obeyed. How well a real model resists is
+measured by `bun run reader:eval`, which has not been run against one yet.
+
+### Labels and references
+
+Each line of the reading starts with a label: `[e12]` for the twelfth script element, `[b3]` for
+a board item. The model is told to cite with those labels. As the answer streams back, the server
+finds each label (it may arrive split across pieces of text), checks it against the reading,
+drops any the reading does not have, and sends a `ref` event in its place (`references.ts`). A
+reference to a script line carries a Yjs relative position for the start of that element, not a
+line number, so it still points at the same line after the writer adds or removes lines above it.
+The model never sees a position and never has to get one right; it only has to copy a label.
+
+A line whose element type changes (action to dialogue) is a special case. The editor makes a new
+element for it, so a position on the old element no longer resolves. References and notes also
+carry the line's text from when they were made, and a position whose element was deleted is
+followed to its nearest live neighbour when that neighbour has exactly that text. An editor's
+client then moves the note's position onto the new element, so later edits keep it.
+
+### Why notes live in the script document
+
+A note is about a line, and the line lives in the script's Yjs document. Putting the note in the
+same document, in a map named `readerNotes`, gets three things for free: its position moves with
+edits to the text, everyone with the script open sees a new note the moment the server writes it
+(the server writes through the real-time server, like any other client), and resolving or
+dismissing is an ordinary change to that map, so it syncs and survives offline like the text.
+Notes go into the project archive as `reader-notes.json`. They never go into the Fountain or
+PDF export, because they are not part of the script.
+
+The server writes all of a request's notes in one transaction on the live document, and skips a
+note when one of the same kind already exists for a line with the same text, open or set aside.
+That is how two people asking at once do not get duplicates, and how a dismissed note is not
+raised again for a line that has not changed.
+
+### Why suggestions never do
+
+A suggestion from the blue pencil is the one place the Reader writes, so it must be unmistakably
+not the writer's text. It is client state in the editor of the person who asked, drawn as a
+decoration beneath the line (`pencil/suggestion.ts`). It is never in the Yjs document, so the
+other people in the script cannot see it, it is not saved, and it is not exported. Accepting is
+one ordinary editor transaction that replaces the original text, so one undo brings the original
+back and collaborators see an ordinary edit. If the text it is for changes before the writer
+accepts, the suggestion is discarded, because it no longer matches.
+
+### The provider interface
+
+The server talks to a model through one small interface, `ReaderModel` in `model/types.ts`:
+stream text, generate a structured object, describe an image, transcribe audio, list models, and
+report a context length. There are three implementations, chosen by the admin's connection:
+
+- `openrouter.ts`: OpenRouter, through the AI SDK. Every request asks OpenRouter to avoid
+  providers that store or train on prompts.
+- `openai-compatible.ts`: any server with the OpenAI-compatible chat protocol, at an address the
+  admin gives, for local models.
+- `scripted.ts`: the stand-in used by every automated test.
+
+The interface is small on purpose, so a direct connection to one provider can be added later as
+one more file. Provider failures become one of three reasons (unreachable, declined, key
+rejected), each with its sentence from `DESIGN.md`; the rest of Scene never sees them.
+
+### The scripted model
+
+Every automated test runs against `model/scripted.ts`. It answers from fixed rules over the
+request, with no network: it cites lines that share a word with the question, leaves a note on
+every line containing `PLANTED-PROBLEM`, offers "Other way 1." to "Other way 3.", stalls on
+`READER-STALL`, and fails on `READER-FAIL`, `READER-DECLINE`, and `READER-REJECT`. Its rules are
+listed at the top of the file. It also logs every call it receives, which is how the tests check
+exactly what would have been sent, and that nothing is sent when the Reader is off. The server
+offers it only when started with `SCENE_READER_SCRIPTED=1`.
+
+Because it answers by rule, it proves the machinery (streaming, references, anchors, failures,
+consent, limits) and says nothing about whether a real model's answers are any good. That is what
+the evaluation script is for.

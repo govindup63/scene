@@ -7,6 +7,12 @@ import type { Board } from "../../lib/api-types";
 import { type SyncStatus, useCollabDoc } from "../../lib/collab";
 import { useProject } from "../projects/ProjectContext";
 import { usePresenceSource } from "../projects/presence-source";
+import {
+	DeskReaderButton,
+	DeskReaderPanel,
+	useDeskReader,
+} from "../reader/desk";
+import { BoardMenu, BoardReaderLine } from "../reader/desk/board";
 import { BoardSurface } from "./BoardSurface";
 import { DocumentView } from "./document-view";
 import { type BoardViewMode, storedView, storeView } from "./last-board";
@@ -35,6 +41,7 @@ export function BoardView({ board }: { board: Board }) {
 	const [view, setView] = useState(() =>
 		params.has("focus") ? "free" : storedView(board.id),
 	);
+	const reader = useDeskReader();
 	const denied = collab.status === "denied";
 	const editable = canEdit && !denied;
 
@@ -53,28 +60,38 @@ export function BoardView({ board }: { board: Board }) {
 				>
 					{(denied && collab.deniedReason) || statusText[collab.status]}
 				</p>
-				<Segmented
-					label="Board view"
-					size="sm"
-					className="ml-auto shrink-0"
-					value={view}
-					onValueChange={choose}
-					options={views}
-				/>
-			</div>
-			<div className="relative flex-1">
-				{!collab.ready ? (
-					<Busy label="Opening board" className="absolute inset-0 bg-canvas" />
-				) : view === "free" ? (
-					<BoardSurface
-						store={store}
-						canEdit={editable}
-						projectId={project.id}
-						boardId={board.id}
+				<BoardReaderLine boardId={board.id} />
+				<div className="ml-auto flex shrink-0 items-center gap-2">
+					<Segmented
+						label="Board view"
+						size="sm"
+						value={view}
+						onValueChange={choose}
+						options={views}
 					/>
-				) : (
-					<DocumentView store={store} canEdit={editable} />
-				)}
+					<BoardMenu store={store} boardId={board.id} canEdit={editable} />
+					<DeskReaderButton reader={reader} />
+				</div>
+			</div>
+			<div className="relative flex min-h-0 flex-1">
+				<div className="relative min-w-0 flex-1">
+					{!collab.ready ? (
+						<Busy
+							label="Opening board"
+							className="absolute inset-0 bg-canvas"
+						/>
+					) : view === "free" ? (
+						<BoardSurface
+							store={store}
+							canEdit={editable}
+							projectId={project.id}
+							boardId={board.id}
+						/>
+					) : (
+						<DocumentView store={store} boardId={board.id} canEdit={editable} />
+					)}
+				</div>
+				<DeskReaderPanel reader={reader} />
 			</div>
 		</>
 	);

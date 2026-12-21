@@ -11,6 +11,7 @@ import { useNavigate } from "react-router";
 import { useToast } from "../../components/toast";
 import type { Project, ProjectMessage } from "../../lib/api-types";
 import { queryKeys } from "../../lib/query-keys";
+import { readerKeys } from "../reader/state";
 
 export interface ProjectContextValue {
 	project: Project;
@@ -76,6 +77,12 @@ export function ProjectProvider({
 								: queryKeys.members(projectId),
 					});
 					queryClient.invalidateQueries({ queryKey: queryKeys.projects });
+					break;
+				case "reader-changed":
+					queryClient.invalidateQueries({
+						queryKey: readerKeys.project(projectId),
+					});
+					queryClient.invalidateQueries({ queryKey: readerKeys.instance });
 					break;
 				case "project-deleted":
 					queryClient.removeQueries({ queryKey: queryKeys.project(projectId) });

@@ -3,10 +3,16 @@ import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import {
 	type PmDoc,
 	pmToElements,
+	type ScriptElement,
 	serializeFountain,
 	type TitlePage,
 } from "@scene/script";
-import { boardDocName, scriptDocName } from "@scene/shared";
+import {
+	boardDocName,
+	READER_NOTES_MAP,
+	type ReaderAnchor,
+	scriptDocName,
+} from "@scene/shared";
 import { ZipArchive } from "archiver";
 import { asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -17,6 +23,7 @@ import { requireRole } from "../auth/require-role";
 import { type AppEnv, requireUser } from "../auth/session";
 import { boards, characters, files, projects } from "../db/schema";
 import { notFound } from "../errors";
+import { noteLineIndex, scriptLines } from "../reader/reading";
 
 const TITLE_PAGE_KEYS = [
 	"title",
@@ -53,6 +60,34 @@ function titlePageOf(doc: Y.Doc): TitlePage {
 		if (typeof value === "string" && value !== "") titlePage[key] = value;
 	}
 	return titlePage;
+}
+
+// Reader notes, written only when there are some, without their Yjs anchors, which mean nothing outside Scene; each says which scene
+// its line is in, or that the line is gone.
+function readerNotesOf(doc: Y.Doc, elements: ScriptElement[]) {
+	const lines = scriptLines(elements);
+	const notes = [...doc.getMap<Y.Map<unknown>>(READER_NOTES_MAP).values()].map(
+		(map) => {
+			const note = map.toJSON() as Record<string, unknown>;
+			const anchor = note.anchor as ReaderAnchor;
+			const index = noteLineIndex(doc, anchor, String(note.quote));
+			return {
+				id: note.id,
+				kind: note.kind,
+				text: note.text,
+				quote: note.quote,
+				status: note.status,
+				askedBy: note.askedBy,
+				createdAt: note.createdAt,
+				sceneNumber:
+					index === null ? null : (lines[index]?.sceneNumber ?? null),
+				detached: index === null,
+			};
+		},
+	);
+	return notes.sort((a, b) =>
+		String(a.createdAt).localeCompare(String(b.createdAt)),
+	);
 }
 
 // Y.Map#toJSON turns each item's Y.Text into a plain string.
@@ -93,6 +128,12 @@ export function archiveRoutes({ db, auth, realtime, storage }: AppDeps) {
 			zip.append(JSON.stringify(titlePage, null, 2), {
 				name: "title-page.json",
 			});
+			const readerNotes = readerNotesOf(script, elements);
+			if (readerNotes.length > 0) {
+				zip.append(JSON.stringify(readerNotes, null, 2), {
+					name: "reader-notes.json",
+				});
+			}
 
 			const boardRows = await db
 				.select()

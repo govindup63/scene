@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 
 const webRoot = resolve(import.meta.dirname, "../..");
 const css = readFileSync(resolve(webRoot, "src/styles/app.css"), "utf8");
+// The same text with the formatter's line breaks inside a value taken out.
+const flatCss = css
+	.replace(/\(\s+/g, "(")
+	.replace(/,\s+/g, ", ")
+	.replace(/\s+\)/g, ")");
 
 function sourceFiles(dir: string): string[] {
 	return readdirSync(dir).flatMap((name) => {
@@ -35,6 +40,9 @@ const COLOURS: Record<string, [string, string]> = {
 	"on-mark": ["#17171a", "#fbe9a3"],
 	danger: ["#b3261e", "#f2867e"],
 	ok: ["#1f7a4d", "#62c08e"],
+	// Blue pencil: what the Reader wrote, and nothing else (DESIGN.md, The Reader).
+	pencil: ["#3565cf", "#7ea2f0"],
+	"pencil-tint": ["rgb(53 101 207 / 0.08)", "rgb(126 162 240 / 0.12)"],
 };
 
 // The revision colours table in DESIGN.md. Each light value is at least 3:1 against the light
@@ -62,7 +70,9 @@ describe("design tokens", () => {
 	it.each(Object.entries(COLOURS))(
 		"defines %s as a light-dark pair",
 		(name, [light, dark]) => {
-			expect(css).toContain(`--color-${name}: light-dark(${light}, ${dark});`);
+			expect(flatCss).toContain(
+				`--color-${name}: light-dark(${light}, ${dark});`,
+			);
 		},
 	);
 

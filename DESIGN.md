@@ -280,13 +280,16 @@ which point it becomes ink.
 
 | Token         | Light                    | Dark                      | Use                                                       |
 | ------------- | ------------------------ | ------------------------- | --------------------------------------------------------- |
-| `pencil`      | `#3f6fd8`                | `#7ea2f0`                 | Reader text on the page, margin marks, the Reader's label |
-| `pencil-tint` | `rgb(63 111 216 / 0.08)` | `rgb(126 162 240 / 0.12)` | behind a pending suggestion                               |
+| `pencil`      | `#3565cf`                | `#7ea2f0`                 | Reader text on the page, margin marks, the Reader's label |
+| `pencil-tint` | `rgb(53 101 207 / 0.08)` | `rgb(126 162 240 / 0.12)` | behind a pending suggestion                               |
 
-`pencil` is the same value as the revision colour Blue, and that is deliberate: a writer who
-draws in Blue is using a blue pencil too. Pencil blue is never used for buttons, links, focus
-outlines, or decoration. If something is pencil blue, the Reader wrote it. Text in `pencil` on
-`page` and on `raised` must meet 4.5:1 in both themes; adjust the values if measurement says so.
+`pencil` is the revision colour Blue, made a little darker in the light theme so that it meets
+4.5:1 as text on the panel (4.96:1 on `surface`, 5.37:1 on `page`). Measured from the painted
+colours (`apps/web/e2e/proof.spec.ts`), pencil text is 4.82:1 at its lowest, on a suggestion's
+tint on the light page and on the white page in the dark theme; strokes and edges are 4.82:1 or
+more against everything they are drawn on. The kinship is deliberate: a
+writer who draws in Blue is using a blue pencil too. Pencil blue is never used for buttons, links,
+focus outlines, or decoration. If something is pencil blue, the Reader wrote it.
 
 ### Where it lives
 
@@ -296,7 +299,14 @@ parts, top to bottom: open notes, then the conversation with the ask field pinne
 
 - A glasses `IconButton` in the Script toolbar opens the panel on the Reader tab. Shortcut
   `Mod-J`. It shows a small count when there are open notes.
-- On the Desk the same panel docks on the right, with the Reader tab only.
+- Beside it, for editors and owners once the Reader is on, a **Blue pencil** `IconButton`
+  (Lucide `Pencil`, in `ink` like every toolbar icon) opens the blue-pencil popover at the
+  cursor or selection. Shortcut `Mod-Shift-J`.
+- On the Desk the same panel docks on the right, with the Reader tab only. No script is open on
+  the Desk, so its notes are not listed there. When some are open, one quiet line at the top in
+  `text-small` `muted` says how many ("2 open notes on the script.") with a **Show notes** link
+  that opens the Script with the panel on the Reader tab. Notes are about lines, and a list of
+  notes whose lines cannot be shown or followed would be a list of dead ends.
 - The panel follows the margin's existing rules: it never moves the page sideways, and on narrow
   windows it takes the scene list's place or becomes a drawer.
 - In focus mode the panel is hidden with everything else. `Mod-J` in focus mode opens a single
@@ -326,11 +336,18 @@ parts, top to bottom: open notes, then the conversation with the ask field pinne
 ### Notes
 
 - At the top of the Reader tab: **Read this scene** (primary) and **Read the script**
-  (secondary).
+  (secondary). Offline, both are unavailable, like the ask field.
+- The notes take at most 40% of the panel's height and scroll inside it, so the conversation
+  keeps most of the panel. At 60%, on a 1280 by 720 window two notes left the conversation about
+  140 px.
 - A note on the page is a short pencil stroke in the sheet's right margin beside its line, where
   a revision asterisk would go on a printed script. It is drawn in `pencil`, about 10 px tall, and
   is the only thing the Reader ever puts on the sheet without being asked for text. Hovering or
-  focusing it shows the note in a popover; activating it selects the note in the panel.
+  focusing it shows the note in a popover; activating it selects the note in the panel. In focus
+  mode the panel is hidden, so activating a stroke opens its notes beside it instead, with
+  **Resolve** and **Dismiss** as ghost buttons and the keyboard on the first of them. Escape
+  closes it and gives the keyboard back to the stroke; once its notes are resolved or dismissed
+  it closes and the writer is back in the script.
 - In the panel a note is a small card on `raised` with a 3 px `pencil` rule on its leading edge:
   the kind in `text-small` `muted` (Continuity, Character, Setup and payoff, Clarity), the note
   in `text-body`, the quoted line in `font-script` `text-small`, and two ghost actions, Resolve
@@ -339,15 +356,26 @@ parts, top to bottom: open notes, then the conversation with the ask field pinne
   the bottom brings them back, greyed.
 - A detached note (its line was deleted) keeps its card, loses its margin mark, and says "The
   line this was about is gone".
+- Changing a line's element type (action to dialogue) does not detach its notes or make its
+  references say the line is gone. The editor makes a new element for a retyped line; a note or
+  reference whose element went is followed to the element next to it when that has exactly the
+  same text. A retype that also changes the text (to a parenthetical, which drops typed
+  parentheses) does detach it.
 
 ### Suggestions
 
-- With a selection or a cursor in a line, `Mod-J` opens a small popover anchored to the line: a
-  field ("Tell the Reader what to do") and three ghost actions above it, **Other ways to say
-  this**, **Tighten**, and **Continue from here**.
+- `Mod-Shift-J`, or the toolbar's Blue pencil, opens a small popover anchored to the line at the
+  cursor or selection: a field ("Tell the Reader what to do") and three ghost actions above it,
+  **Other ways to say this**, **Tighten**, and **Continue from here**. `Mod-J` opens it too when
+  text is selected in the script; otherwise `Mod-J` asks, so the ask field is always one key
+  away. In an empty line only **Continue from here** is offered, and the field's instruction
+  goes with it.
 - A suggestion appears directly beneath the text it is for, inside the sheet, formatted as script
   elements, in `pencil` on `pencil-tint`. The original text stays exactly as it was, above it.
-  Several alternatives are stacked, each selectable.
+  Several alternatives are stacked, each selectable. The chosen one has a 3 px `pencil` leading
+  edge and no second tint: a tint on the tint took pencil text to 4.36:1. A pending suggestion
+  makes its page longer than a Letter page until it is accepted or discarded; the page breaks
+  are planned from the document, which it is not part of.
 - A bar sits under the suggestion: **Accept** (primary, `Mod-Enter`), **Discard** (ghost,
   Escape), **Try again** (ghost). With several alternatives, Up and Down choose one.
 - Accepting replaces the original with the chosen text in ink. There is no animation beyond the
@@ -362,7 +390,9 @@ parts, top to bottom: open notes, then the conversation with the ask field pinne
 - An interview opens the Reader panel with a header naming the character in their colour, and
   beneath it in `text-small` `muted`, what it is built from ("From 4 notes and 37 lines").
 - The character's answers are set as script: their name as a cue and the answer as dialogue, in
-  `font-script`, in `pencil`. The writer's questions stay in `font-sans`.
+  `font-script`, in `pencil`. The writer's questions stay in `font-sans`. The format's indents
+  are halved in the panel; at the page's own proportions a line of dialogue held about fifteen
+  characters.
 - Each answer has one ghost action, **Keep as a note**. The note lands in the character's frame
   with a small glasses icon in its corner.
 
@@ -375,7 +405,7 @@ parts, top to bottom: open notes, then the conversation with the ask field pinne
   transcript appears as an index card joined to the audio card by an arrow, with a glasses icon
   in its corner.
 - Describing a whole board shows one line of progress in the board bar ("Describing 7 of 40")
-  with a Stop button.
+  with a Stop button. Stop is immediate: the image being described is cancelled, not finished.
 
 ### Coverage
 
@@ -389,7 +419,9 @@ parts, top to bottom: open notes, then the conversation with the ask field pinne
 
 - **No model connected**: members see no Reader control at all. Admins see the toolbar button;
   it opens a popover with one sentence and a link to the admin page.
-- **Connected, off for this project**: the Reader tab shows one sentence saying where the
+- **Connected, off for this project**: notes the Reader already made stay listed at the top of
+  the tab, with their strokes in the margin, and can still be resolved or dismissed; nothing can
+  be asked. Below them, the Reader tab shows one sentence saying where the
   project's script and board text would be sent ("to OpenRouter, which passes it to the provider of the model you chose" or "to the model
   at 192.168.1.20"), and, for owners, a primary button **Turn on the Reader for this project**.
   Editors and viewers see "The owner has not turned the Reader on".
@@ -416,12 +448,15 @@ help. No red banners, no error codes on screen, no stack traces.
 
 The Reader has one waiting state, the "Reading" label, and it does not pulse, spin, or shimmer.
 Text arriving is the motion. The highlighter fade on a cited line takes 1.2 s and is instant
-under reduced motion.
+under reduced motion. While the highlighter is behind it, the cited line's text is `on-mark`, as
+a selection's is, and fades back to `ink` with it: `ink` on `mark` is 6.93:1 in the dark theme,
+under the 7:1 text on `mark` needs.
 
 ## Proof
 
 A change to the interface is not done until (Wave C measured all of this; the repeatable parts
-live in `apps/web/e2e/proof.spec.ts` and `page-design.spec.ts`):
+live in `apps/web/e2e/proof.spec.ts` and `page-design.spec.ts`, and for the Reader in
+`reader-stories.spec.ts` and `apps/web/tests/reader-words.test.ts`):
 
 - every existing test passes;
 - at 1024x640, 1280x720, 1366x768, 1440x900, 1512x850, and 1920x1080, no screen scrolls sideways

@@ -39,12 +39,19 @@
 	--color-rev-goldenrod: light-dark(#b47413, #e0a548);
 	--color-rev-salmon: light-dark(#dc5734, #f29a80);
 	--color-rev-cherry: light-dark(#b8322f, #e8706c);
+	/* The Reader's blue pencil: marks in the margin and pending suggestions. */
+	--color-pencil: light-dark(#3565cf, #7ea2f0);
+	--color-pencil-tint: light-dark(
+		rgb(53 101 207 / 0.08),
+		rgb(126 162 240 / 0.12)
+	);
 }
 
 /* A Letter sheet: 8.5 by 11 in, with margins of 1 in at the top, 1.5 in at the left, and 1 in
    at the right. 55 lines fill a page, so the foot is 5/6 in. The last sheet is padded out to
    full length by --last-fill, set by the page decorations. */
 .script-page {
+	position: relative;
 	box-sizing: border-box;
 	width: 51em;
 	min-height: 66em;
@@ -172,4 +179,135 @@
 	text-decoration-style: dotted;
 	text-decoration-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
 	text-underline-offset: 3px;
+}
+
+/* A Reader's note: a short pencil stroke in the right margin beside its line, where a revision
+   asterisk sits on a printed script. Placed against the sheet's right edge and left at the line's
+   own height, so it follows the line at any zoom and across page breaks. It is a button: the
+   stroke is drawn inside a target large enough to point at. */
+.script-page .reader-note-mark {
+	position: absolute;
+	right: 2.25em;
+	width: 1.5em;
+	height: 1em;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-control);
+	background: none;
+	color: var(--color-pencil);
+	cursor: pointer;
+	user-select: none;
+}
+
+.script-page .reader-note-mark::before {
+	content: "";
+	position: absolute;
+	top: 0.1875em;
+	left: calc(50% - 1px);
+	width: 2px;
+	height: 0.625em;
+	border-radius: 1px;
+	background: currentColor;
+	transform: rotate(14deg);
+}
+
+/* Several notes on one line share the stroke and show how many. */
+.script-page .reader-note-mark[data-count]::after {
+	content: attr(data-count);
+	position: absolute;
+	top: 0;
+	left: calc(50% + 0.3em);
+	font-family: var(--font-sans);
+	font-size: 0.625em;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.6em;
+}
+
+.script-page .reader-note-mark:hover {
+	background: var(--color-pencil-tint);
+}
+
+/* A suggestion the writer asked for, beneath the text it is for: script elements in pencil on
+   the pencil tint, with Accept, Discard, and Try again under it. It is not in the document. */
+.script-page .reader-suggestion {
+	margin: 0.5em -1em 0;
+	padding: 0.5em 1em;
+	border-radius: var(--radius-control);
+	background: var(--color-pencil-tint);
+	color: var(--color-pencil);
+	cursor: default;
+	user-select: none;
+}
+
+.script-page .reader-alternative {
+	margin: 0 -1em;
+	padding: 0.25em 1em;
+	cursor: pointer;
+}
+
+.script-page .reader-alternative + .reader-alternative {
+	margin-top: 0.25em;
+}
+
+/* The chosen alternative: the leading edge, as on the current row of a list, but in pencil. A
+   second tint behind it took pencil text under 4.5:1, so the edge alone marks it. */
+.script-page .reader-alternative[aria-selected="true"] {
+	box-shadow: inset 3px 0 0 var(--color-pencil);
+}
+
+.script-page .reader-alternative > p[data-element]:first-child {
+	margin-top: 0;
+}
+
+.script-page .reader-suggestion-label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--color-pencil);
+	font-family: var(--font-sans);
+	font-size: var(--text-label);
+	font-weight: 500;
+	line-height: var(--text-label--line-height);
+	white-space: normal;
+}
+
+.script-page .reader-suggestion-failure {
+	color: var(--color-ink);
+	font-family: var(--font-sans);
+	font-size: var(--text-body);
+	line-height: var(--text-body--line-height);
+	white-space: normal;
+}
+
+.script-page .reader-suggestion-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	margin: 0.5em -0.625rem 0;
+	color: var(--color-ink);
+	font-family: var(--font-sans);
+	white-space: normal;
+}
+
+.script-page .reader-suggestion-keys {
+	display: inline-flex;
+	gap: 2px;
+}
+
+.script-page .reader-suggestion-hint {
+	padding-left: 0.5rem;
+	color: var(--color-muted);
+	font-size: var(--text-small);
+	line-height: var(--text-small--line-height);
+}
+
+.script-page .reader-suggestion-notice {
+	margin: 0.5em 0 0;
+	color: var(--color-muted);
+	font-family: var(--font-sans);
+	font-size: var(--text-small);
+	line-height: var(--text-small--line-height);
+	white-space: normal;
+	user-select: none;
 }

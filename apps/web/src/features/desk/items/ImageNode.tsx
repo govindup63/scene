@@ -1,5 +1,6 @@
 import { memo, useRef, useState } from "react";
 import { api } from "../../../lib/api";
+import { ReaderItemToolbar } from "../../reader/desk/actions";
 import { useDesk } from "../context";
 import { ImageViewer } from "./ImageViewer";
 import { cardClass, frameClass, ItemResizer } from "./ItemResizer";
@@ -21,6 +22,7 @@ export const ImageNode = memo(function ImageNode({
 	return (
 		<>
 			<ItemResizer id={id} selected={selected} keepAspectRatio minWidth={60} />
+			<ReaderItemToolbar item={item} />
 			<div className={`${cardClass} ${frameClass(selected)}`}>
 				<button
 					type="button"
@@ -35,7 +37,7 @@ export const ImageNode = memo(function ImageNode({
 				>
 					<img
 						src={src}
-						alt={item.fileName}
+						alt={item.description || item.fileName}
 						draggable={false}
 						loading="lazy"
 						className="h-full w-full object-cover"
@@ -45,6 +47,8 @@ export const ImageNode = memo(function ImageNode({
 			<ImageViewer
 				src={src}
 				name={item.fileName}
+				description={item.description}
+				describedByReader={item.describedBy === "reader"}
 				open={open}
 				onOpenChange={setOpen}
 			/>

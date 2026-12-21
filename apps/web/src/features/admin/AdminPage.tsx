@@ -24,6 +24,7 @@ import type {
 } from "../../lib/api-types";
 import { queryKeys } from "../../lib/query-keys";
 import { useSession } from "../auth/session";
+import { ReaderSettings } from "./ReaderSettings";
 
 const MB = 1024 * 1024;
 
@@ -40,6 +41,7 @@ export function AdminPage() {
 				Settings for everyone on this Scene, and the accounts on it.
 			</p>
 			<SettingsSection />
+			<ReaderSettings />
 			<UsersSection myId={session.me.id} />
 		</main>
 	);

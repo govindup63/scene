@@ -25,13 +25,19 @@ interface OwnedBase extends ItemBase {
 
 export type FileItemType = "image" | "audio" | "attachment";
 
-// `tag` is a revision colour name; a note without one is tagged Ink.
+export type TextSource = "transcript" | "interview" | "coverage";
+export type DescribedBy = "reader" | "writer";
+
+// `tag` is a revision colour name; a note without one is tagged Ink. `source` marks a note the
+// Reader made.
 export type TextDeskItem = OwnedBase & {
 	type: "text";
 	text: Y.Text;
 	tag?: string;
+	source?: TextSource;
 };
 // Audio items get `peaks` and `duration` once someone who can edit has decoded the sound.
+// Images get a `description` from the Reader or the writer, and `describedBy` says which.
 export type FileDeskItem = OwnedBase & {
 	type: FileItemType;
 	fileId: string;
@@ -39,6 +45,8 @@ export type FileDeskItem = OwnedBase & {
 	mime: string;
 	peaks?: number[];
 	duration?: number;
+	description?: string;
+	describedBy?: DescribedBy;
 };
 export type LinkDeskItem = OwnedBase & {
 	type: "link";
@@ -75,7 +83,7 @@ type Placement = { x: number; y: number; w?: number; h?: number };
 
 type NewPlacedItem = Placement &
 	(
-		| { type: "text"; text?: string }
+		| { type: "text"; text?: string; source?: TextSource }
 		| { type: FileItemType; fileId: string; fileName: string; mime: string }
 		| { type: "link"; url: string; title: string }
 		| { type: "drawing"; points: DrawingPoint[]; color: string }
@@ -129,6 +137,8 @@ export interface BoardStore {
 	setGeometry: (changes: Geometry[]) => void;
 	setArrowEnd: (id: string, end: "from" | "to", value: ArrowEnd) => void;
 	setAudioPeaks: (id: string, peaks: number[], duration: number) => void;
+	// A description typed by the writer, which makes it theirs.
+	setDescription: (id: string, value: string) => void;
 	duplicate: (ids: string[]) => string[];
 	// `rectOf` gives items' rectangles as shown, so arrow ends freed by the removal stay where
 	// they were drawn. Without it the stored rectangles are used.
@@ -181,6 +191,12 @@ function isEnd(value: unknown): value is ArrowEnd {
 	);
 }
 
+function isSource(value: unknown): value is TextSource {
+	return (
+		value === "transcript" || value === "interview" || value === "coverage"
+	);
+}
+
 function sameEnd(a: ArrowEnd, b: ArrowEnd): boolean {
 	return a.itemId === b.itemId && a.x === b.x && a.y === b.y;
 }
@@ -221,8 +237,10 @@ function readItem(
 			const text = map.get("text");
 			if (!(text instanceof Y.Text)) return null;
 			const tag = map.get("tag");
+			const source = map.get("source");
 			const note: TextDeskItem = { ...owned, type, text };
 			if (typeof tag === "string") note.tag = tag;
+			if (isSource(source)) note.source = source;
 			return note;
 		}
 		case "image":
@@ -245,6 +263,13 @@ function readItem(
 			if (type === "audio" && isPeaks(peaks)) file.peaks = peaks;
 			if (type === "audio" && isNumber(duration) && duration > 0)
 				file.duration = duration;
+			const description = map.get("description");
+			const describedBy = map.get("describedBy");
+			if (type === "image" && typeof description === "string") {
+				file.description = description;
+				if (describedBy === "reader" || describedBy === "writer")
+					file.describedBy = describedBy;
+			}
 			return file;
 		}
 		case "link": {
@@ -478,6 +503,7 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 		switch (input.type) {
 			case "text":
 				fields.text = new Y.Text(input.text ?? "");
+				if (input.source) fields.source = input.source;
 				break;
 			case "image":
 			case "audio":
@@ -596,6 +622,15 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 		});
 	}
 
+	function setDescription(id: string, value: string) {
+		const map = items.get(id);
+		if (map?.get("type") !== "image") return;
+		transact(() => {
+			map.set("description", value);
+			map.set("describedBy", "writer");
+		}, true);
+	}
+
 	function duplicate(ids: string[]): string[] {
 		const created: string[] = [];
 		transact(() => {
@@ -695,6 +730,7 @@ export function createBoardStore(doc: Y.Doc): BoardStore {
 		setGeometry,
 		setArrowEnd,
 		setAudioPeaks,
+		setDescription,
 		duplicate,
 		remove,
 		moveInDocument,

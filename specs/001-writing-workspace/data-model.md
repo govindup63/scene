@@ -31,6 +31,9 @@ One row, `id = 1`.
 | format | text | `film`, `tv`, `stage`, `audio` |
 | created_by | text fk user | |
 | created_at, updated_at | timestamptz | |
+| reader_enabled | boolean | Default false. Whether the Reader may read this project (spec 003). |
+| reader_enabled_by | text null fk user, set null | the owner who turned it on |
+| reader_enabled_at | timestamptz null | |
 
 Deleting a project deletes its memberships, invitations, boards, characters, files (rows and
 bytes on disk), and Yjs documents.
@@ -118,6 +121,33 @@ Unique `(project_id, name_key)` (FR-037).
 | data | bytea | full Yjs state |
 | updated_at | timestamptz | |
 
+### reader_settings
+
+One row, `id = 1`: the instance's connection to a model for the Reader (spec 003).
+
+| Column | Type | Notes |
+|---|---|---|
+| kind | text null | `openrouter`, `openai_compatible`, or `scripted` (tests only). Null when nothing is connected. |
+| base_url | text null | `openai_compatible` only |
+| model | text null | the model id |
+| api_key_encrypted | text null | AES-256-GCM, key derived from the instance secret. Never returned. |
+| key_last4 | text null | the only part of the key ever shown |
+| transcription_model | text null | when set, audio can be transcribed |
+| monthly_token_limit | bigint null | input plus output tokens per calendar month (UTC) |
+| last_test_at, last_test_ok, last_test_message | | result of the last connection test |
+
+### reader_usage
+
+| Column | Type | Notes |
+|---|---|---|
+| id | text pk | |
+| project_id | text null fk projects, set null | null for a connection test; kept after the project is deleted so the month still counts |
+| user_id | text null fk user, set null | |
+| feature | text | `test`, `ask`, `notes`, `suggest`, `interview`, `coverage`, `describe`, `transcribe` |
+| model | text | |
+| input_tokens, output_tokens | integer | as reported by the provider |
+| created_at | timestamptz | indexed |
+
 ## Yjs documents
 
 ### Script document, `script.<projectId>`
@@ -127,6 +157,12 @@ Unique `(project_id, name_key)` (FR-037).
   Marks: `bold`, `italic`, `underline`.
 - `titlePage`: `Y.Map<string>` with keys `title`, `credit`, `authors`, `source`, `draftDate`,
   `contact`.
+- `readerNotes`: `Y.Map<Y.Map>` keyed by note id, written by the server (spec 003). Each note map
+  has `id`, `kind` (`continuity`, `character`, `setup_payoff`, `clarity`), `text`, `quote` (the
+  line's text when the note was made), `anchor` (a Yjs relative position as JSON, at the start of
+  the element in `content`), `lineHash` (hash of the line's text), `status` (`open`, `resolved`,
+  `dismissed`; clients change it), `askedBy` (`{ id, name }`), and `createdAt` (ISO time). A note
+  whose element was deleted is detached; that is computed, not stored.
 
 Scenes are derived: a scene runs from one `sceneHeading` to the next.
 
@@ -150,6 +186,10 @@ Scenes are derived: a scene runs from one `sceneHeading` to the next.
 | peaks | array of numbers from 0 to 1 | `audio`: the waveform, computed in the browser the first time the file is decoded and saved so other people do not have to decode it. Absent until then. |
 | duration | number (seconds) | `audio`: saved with `peaks` |
 | characterRef | string | `character` frames: the character row id |
+| description | string | `image`: a description, written by the Reader or the writer (spec 003) |
+| describedBy | `reader` or `writer` | `image`: who wrote the description last |
+| source | `transcript`, `interview`, or `coverage` | `text`: set when the Reader made the note |
+| sourceItemId | string | `text` with `source: transcript`: the audio item it came from |
 | from, to | `{ itemId: string or null, x: number, y: number }` | `arrow`: each end. With `itemId` set the end is attached to that item and `x`, `y` are the last known board position, used if the item is gone. With `itemId` null the end is free at board position `x`, `y`. The arrowhead is at `to`. |
 
 An item belongs to a character when it is dropped or moved so that its centre lies inside that

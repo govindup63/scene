@@ -27,35 +27,35 @@ every existing test still passes unchanged.
 
 **Client foundation (`apps/web/src/features/reader/`, `features/admin/ReaderSettings.tsx`)**
 
-- [ ] R20 `pencil` and `pencil-tint` tokens; the glasses icon button in the Script toolbar and on the Desk; `Mod-J`
-- [ ] R21 Typed client and server-sent-event reader with stop
-- [ ] R22 The right-hand panel with Scene and Reader tabs, following the margin's layout rules; the Desk panel
-- [ ] R23 Consent and state: not connected, off for this project, on; the turn-on sentence; the header menu (US1)
-- [ ] R24 Admin Reader section: provider, key, model picker, test, usage, limit (US1)
-- [ ] R25 Ask: conversation, streaming text, reference chips, jump and highlight, what was read, stop, new conversation, kept in IndexedDB (US2)
-- [ ] R26 The focus-mode ask field
-- [ ] R27 Every failure sentence from DESIGN.md "When it goes wrong"
+- [x] R20 `pencil` and `pencil-tint` tokens; the glasses icon button in the Script toolbar and on the Desk; `Mod-J`
+- [x] R21 Typed client and server-sent-event reader with stop
+- [x] R22 The right-hand panel with Scene and Reader tabs, following the margin's layout rules; the Desk panel
+- [x] R23 Consent and state: not connected, off for this project, on; the turn-on sentence; the header menu (US1)
+- [x] R24 Admin Reader section: provider, key, model picker, test, usage, limit (US1)
+- [x] R25 Ask: conversation, streaming text, reference chips, jump and highlight, what was read, stop, new conversation, kept in IndexedDB (US2)
+- [x] R26 The focus-mode ask field
+- [x] R27 Every failure sentence from DESIGN.md "When it goes wrong"
 
 ## Wave B: two agents in parallel
 
 **Page features (`features/reader/notes/`, `features/reader/pencil/`)**
 
-- [ ] R30 Notes list in the panel, grouped by scene, with kinds, resolve, dismiss, show resolved, detached (US3)
-- [ ] R31 Pencil strokes in the sheet's margin, with popover and selection in the panel
-- [ ] R32 The blue-pencil popover on `Mod-J` with a selection: actions and instruction field (US4)
-- [ ] R33 Suggestions as decorations beneath the text, alternatives, accept, discard, try again, discard on edit; never in the document, never seen by others
+- [x] R30 Notes list in the panel, grouped by scene, with kinds, resolve, dismiss, show resolved, detached (US3)
+- [x] R31 Pencil strokes in the sheet's margin, with popover and selection in the panel
+- [x] R32 The blue-pencil popover on `Mod-Shift-J`, the toolbar's Blue pencil, and `Mod-J` with a selection: actions and instruction field (US4)
+- [x] R33 Suggestions as decorations beneath the text, alternatives, accept, discard, try again, discard on edit; never in the document, never seen by others
 
 **Desk, interview, coverage (`features/reader/interview/`, `desk/`, `coverage/`)**
 
-- [ ] R40 Interview from a frame's tab and from the margin; built-from line; answers set as script; keep as a note (US5)
-- [ ] R41 Describe an image and describe all, with progress and stop; description in document view and as alternative text; editable (US6)
-- [ ] R42 Transcribe, shown only when available; transcript card joined to the audio card (US6)
-- [ ] R43 Coverage from the Export menu; the report dialog; download as PDF and Markdown; pin to a board (US7)
+- [x] R40 Interview from a frame's tab and from the margin; built-from line; answers set as script; keep as a note (US5)
+- [x] R41 Describe an image and describe all, with progress and stop; description in document view and as alternative text; editable (US6)
+- [x] R42 Transcribe, shown only when available; transcript card joined to the audio card (US6)
+- [x] R43 Coverage from the Export menu; the report dialog; download as PDF and Markdown; pin to a board (US7)
 
 ## Wave C: one agent
 
-- [ ] R50 End-to-end tests for each user story against the scripted model
-- [ ] R51 Proof per DESIGN.md: six window sizes, both themes, contrast including `pencil`, keyboard, reduced motion, on every Reader screen
-- [ ] R52 Look at every Reader screen against DESIGN.md and fix what does not match
-- [ ] R53 `scripts/reader-eval.ts`: the quality targets (SC-004 to SC-006, SC-011) against a real model, with sample scripts and planted problems; run by hand
-- [ ] R54 Documents: readme, self-hosting (connecting a model), roadmap, changelog, DESIGN.md kept in step
+- [x] R50 End-to-end tests for each user story against the scripted model
+- [x] R51 Proof per DESIGN.md: six window sizes, both themes, contrast including `pencil`, keyboard, reduced motion, on every Reader screen
+- [x] R52 Look at every Reader screen against DESIGN.md and fix what does not match
+- [ ] R53 `scripts/reader-eval.ts`: the quality targets (SC-004 to SC-006, SC-011) against a real model, with sample scripts and planted problems; run by hand (written, and its mechanics checked against the scripted model; not yet run against a real model, so the targets are unmeasured)
+- [x] R54 Documents: readme, self-hosting (connecting a model), roadmap, changelog, DESIGN.md kept in step

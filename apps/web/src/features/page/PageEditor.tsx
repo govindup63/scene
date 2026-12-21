@@ -52,10 +52,22 @@ import { Busy } from "../../components/ui";
 import { type CollabDoc, useCollabDoc, userColor } from "../../lib/collab";
 import { useTheme } from "../../lib/theme";
 import { useSession } from "../auth/session";
-import { Margin, useMarginOpen } from "../characters/margin";
+import { useMarginOpen } from "../characters/margin";
 import { useCharacters } from "../characters/queries";
 import { useProject } from "../projects/ProjectContext";
 import { usePresenceSource } from "../projects/presence-source";
+import { ReaderCite } from "../reader/ask/references";
+import { ReaderNoteMarks } from "../reader/notes/marks";
+import { NoteMarks } from "../reader/notes/NoteMarks";
+import { PencilLayer } from "../reader/pencil/PencilLayer";
+import { hasSuggestion, ReaderPencil } from "../reader/pencil/suggestion";
+import {
+	FocusAsk,
+	PencilToolbarButton,
+	ReaderToolbarButton,
+	SidePanel,
+	useScriptReader,
+} from "../reader/script";
 import { renderCaret, renderSelection } from "./carets";
 import {
 	acceptCompletion,
@@ -416,6 +428,9 @@ function ScriptEditor({
 				ScriptPaste,
 				CueLinks,
 				PageDecorations,
+				ReaderCite,
+				ReaderNoteMarks.configure({ document: doc }),
+				ReaderPencil,
 				Collaboration.configure({ document: doc, field: "content" }),
 				CollaborationCaret.configure({
 					provider,
@@ -519,6 +534,12 @@ function ScriptEditor({
 		focus,
 		zoom,
 	});
+	const reader = useScriptReader({
+		marginOpen,
+		toggleMargin,
+		focus,
+		synced: status === "saved" || status === "saving",
+	});
 
 	useEffect(() => {
 		function onKeyDown(event: KeyboardEvent) {
@@ -533,6 +554,7 @@ function ScriptEditor({
 				event.key === "Escape" &&
 				focus &&
 				!(editor && completionState(editor.state)) &&
+				!(editor && hasSuggestion(editor.state)) &&
 				!document.querySelector('[role="dialog"], [role="menu"]')
 			) {
 				toggleFocus();
@@ -610,10 +632,16 @@ function ScriptEditor({
 									label="Margin"
 									shortcut={MARGIN_SHORTCUT}
 									size="sm"
-									aria-pressed={marginOpen}
+									aria-pressed={marginOpen && reader.tab === "scene"}
 									icon={<PanelRight {...icon} />}
-									onClick={toggleMargin}
+									onClick={() =>
+										marginOpen && reader.tab !== "scene"
+											? reader.showTab("scene")
+											: toggleMargin()
+									}
 								/>
+								<ReaderToolbarButton reader={reader} />
+								<PencilToolbarButton reader={reader} />
 								<Divider />
 								<IconButton
 									label="Focus mode"
@@ -647,7 +675,14 @@ function ScriptEditor({
 							</div>
 						</div>
 						{marginOpen && !focus ? (
-							<Margin drawer={place?.drawer ?? false} onClose={toggleMargin} />
+							<SidePanel
+								reader={reader}
+								drawer={place?.drawer ?? false}
+								onClose={toggleMargin}
+							/>
+						) : null}
+						{focus && reader.focusAskOpen ? (
+							<FocusAsk onClose={reader.closeFocusAsk} />
 						) : null}
 						{focus ? (
 							<IconButton
@@ -700,7 +735,17 @@ function ScriptEditor({
 					)}
 				</div>
 			</div>
-			{editor ? <CompletionPopup editor={editor} /> : null}
+			{editor ? (
+				<>
+					<CompletionPopup editor={editor} />
+					<NoteMarks
+						editor={editor}
+						onSelect={reader.showNote}
+						inPlace={focus}
+					/>
+					<PencilLayer editor={editor} />
+				</>
+			) : null}
 			<TitlePageEditor
 				doc={doc}
 				open={titlePageOpen}

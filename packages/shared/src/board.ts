@@ -29,17 +29,23 @@ interface OwnedItem extends ItemBase {
 // it appears in archives and in plain snapshots.
 // `tag` is the note's revision colour name (Ink, Blue, Pink, Yellow, Green, Goldenrod, Salmon,
 // Cherry). A note without one is tagged Ink.
+// `source` marks a note the Reader made; `sourceItemId` is the audio item a transcript came from.
 export interface TextItem extends OwnedItem {
 	type: "text";
 	text: string;
 	tag?: string;
+	source?: "transcript" | "interview" | "coverage";
+	sourceItemId?: string;
 }
 
+// `description` and `describedBy` are set on images only: who wrote the description last.
 export interface FileItem extends OwnedItem {
 	type: "image" | "attachment";
 	fileId: string;
 	fileName: string;
 	mime: string;
+	description?: string;
+	describedBy?: "reader" | "writer";
 }
 
 // `peaks` (from 0 to 1) and `duration` (seconds) are saved the first time the sound is decoded.

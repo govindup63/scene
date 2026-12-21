@@ -35,6 +35,8 @@ export default defineConfig({
 			DATA_DIR: process.env.SCENE_E2E_DATA_DIR,
 			DATABASE_URL: "",
 			AUTH_SECRET: "",
+			// The Reader's scripted stand-in model (apps/server/src/reader/model/scripted.ts).
+			SCENE_READER_SCRIPTED: "1",
 		},
 	},
 });

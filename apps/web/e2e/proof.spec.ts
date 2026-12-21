@@ -19,14 +19,24 @@ function measure() {
 		const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
 		return [r, g, b, a / 255];
 	};
-	const token = (name: string) => {
+	const token = (name: string, within: Element = document.body) => {
 		const probe = document.createElement("span");
 		probe.style.color = `var(--color-${name})`;
-		document.body.append(probe);
+		within.append(probe);
 		const value = getComputedStyle(probe).color;
 		probe.remove();
 		return rgba(value);
 	};
+	// The sheet, and the white page a writer can choose in the dark theme, which redeclares the
+	// sheet's tokens.
+	const plainSheet = document.createElement("div");
+	plainSheet.className = "script-sheet proof-sheet";
+	document.body.append(plainSheet);
+	const whiteSheet = document.createElement("div");
+	whiteSheet.className = "script-sheet";
+	whiteSheet.dataset.whitePage = "";
+	document.body.append(whiteSheet);
+	const white = (name: string) => token(name, whiteSheet);
 	const over = (top: number[], under: number[], alpha = top[3] ?? 1) =>
 		[0, 1, 2].map((i) => (top[i] ?? 0) * alpha + (under[i] ?? 0) * (1 - alpha));
 	const luminance = (c: number[]) => {
@@ -93,11 +103,67 @@ function measure() {
 			3,
 		);
 	}
+	// The Reader's blue pencil (DESIGN.md, The Reader, Blue pencil): as text on every background
+	// it is written on, and as the strokes and edges it draws.
+	const sheets = [
+		{ name: "the page", at: token },
+		{ name: "the white page", at: white },
+	];
+	for (const bg of ["surface", "raised"])
+		check(`pencil text on ${bg}`, token("pencil"), token(bg), 4.5);
+	for (const sheet of sheets) {
+		const page = sheet.at("page");
+		const pencil = sheet.at("pencil");
+		const tint = over(sheet.at("pencil-tint"), page);
+		check(`pencil text on ${sheet.name}`, pencil, page, 4.5);
+		check(`pencil text on a suggestion on ${sheet.name}`, pencil, tint, 4.5);
+		check(`pencil stroke on ${sheet.name}`, pencil, page, 3);
+		check(`suggestion leading edge on ${sheet.name}`, pencil, tint, 3);
+		// Ink stays readable on the suggestion's bar and on a stroke's hover.
+		check(`ink on a suggestion on ${sheet.name}`, sheet.at("ink"), tint, 7);
+	}
+	check(
+		"pencil edge of a note card on raised",
+		token("pencil"),
+		token("raised"),
+		3,
+	);
+	check(
+		"pencil edge of the chosen note card",
+		token("pencil"),
+		over(token("mark-tint"), token("surface")),
+		3,
+	);
+	// A line the Reader cited, as the sheet paints it (with reduced motion, so it holds still):
+	// its text on the highlighter.
+	for (const [name, sheet] of [
+		["the page", document.querySelector(".proof-sheet")],
+		["the white page", whiteSheet],
+	] as const) {
+		const page = document.createElement("div");
+		page.className = "script-page";
+		const cited = document.createElement("span");
+		cited.className = "reader-cited";
+		cited.textContent = "cited";
+		page.append(cited);
+		sheet?.append(page);
+		const style = getComputedStyle(cited);
+		check(
+			`cited line text on ${name}`,
+			rgba(style.color),
+			rgba(style.backgroundColor),
+			7,
+		);
+		page.remove();
+	}
+	whiteSheet.remove();
+	plainSheet.remove();
 	return rows;
 }
 
 for (const theme of ["light", "dark"] as const) {
 	test(`contrast meets DESIGN.md in the ${theme} theme`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: "reduce" });
 		await page.addInitScript(
 			(t) => localStorage.setItem("scene:theme", t),
 			theme,
@@ -106,8 +172,13 @@ for (const theme of ["light", "dark"] as const) {
 		await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 		await addCaretLabels(page);
 		const rows = await page.evaluate(measure);
+		// Kept with the run, so the numbers can be read and not only the verdict.
+		await test.info().attach(`contrast-${theme}.json`, {
+			body: JSON.stringify(rows, null, 1),
+			contentType: "application/json",
+		});
 		const failing = rows.filter((row) => row.ratio < row.need);
-		expect(rows.length).toBeGreaterThan(40);
+		expect(rows.length).toBeGreaterThan(55);
 		expect(failing).toEqual([]);
 	});
 }

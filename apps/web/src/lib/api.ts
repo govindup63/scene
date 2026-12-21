@@ -1,4 +1,22 @@
-import type { ErrorCode, Role } from "@scene/shared";
+import type {
+	AdminReaderSettings,
+	AskRequest,
+	ErrorCode,
+	InterviewRequest,
+	NotesRequest,
+	NotesResponse,
+	ProjectReaderState,
+	ReaderConnectionTest,
+	ReaderEvent,
+	ReaderInstanceState,
+	ReaderModelInfo,
+	ReaderNotesCount,
+	ReaderUsageMonth,
+	Role,
+	SuggestRequest,
+	UpdateReaderSettingsRequest,
+} from "@scene/shared";
+import { readEvents } from "../features/reader/stream";
 import type {
 	AdminUser,
 	Board,
@@ -97,12 +115,13 @@ async function toApiError(response: Response): Promise<ApiError> {
 	);
 }
 
-type Method = "GET" | "POST" | "PATCH" | "DELETE";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 async function request<T>(
 	method: Method,
 	path: string,
 	body?: unknown,
+	signal?: AbortSignal,
 ): Promise<T> {
 	const headers = new Headers({ accept: "application/json" });
 	let payload: BodyInit | undefined;
@@ -119,8 +138,10 @@ async function request<T>(
 			headers,
 			body: payload,
 			credentials: "include",
+			signal,
 		});
-	} catch {
+	} catch (error) {
+		if (signal?.aborted) throw error;
 		throw new ApiError(
 			0,
 			"network_error",
@@ -131,6 +152,38 @@ async function request<T>(
 	if (response.status === 204) return undefined as T;
 	const text = await response.text();
 	return (text ? JSON.parse(text) : undefined) as T;
+}
+
+// A POST answered with server-sent events, read as they arrive. Aborting `signal` closes the
+// request, which is how the server knows to stop.
+async function* stream(
+	path: string,
+	body: unknown,
+	signal: AbortSignal,
+): AsyncGenerator<ReaderEvent> {
+	let response: Response;
+	try {
+		response = await fetch(path, {
+			method: "POST",
+			headers: {
+				accept: "text/event-stream",
+				"content-type": "application/json",
+			},
+			body: JSON.stringify(body),
+			credentials: "include",
+			signal,
+		});
+	} catch (error) {
+		if (signal.aborted) throw error;
+		throw new ApiError(
+			0,
+			"network_error",
+			"Could not reach the server. Check your connection.",
+		);
+	}
+	if (!response.ok) throw await toApiError(response);
+	if (!response.body) throw new ApiError(0, "network_error", "No answer.");
+	yield* readEvents<ReaderEvent>(response.body, signal);
 }
 
 const seg = encodeURIComponent;
@@ -277,6 +330,81 @@ export const api = {
 			).then((r) => r.character),
 		remove: (characterId: string) =>
 			request<void>("DELETE", `/api/characters/${seg(characterId)}`),
+	},
+
+	reader: {
+		instance: () => request<ReaderInstanceState>("GET", "/api/reader"),
+		project: (projectId: string) =>
+			request<ProjectReaderState>(
+				"GET",
+				`/api/projects/${seg(projectId)}/reader`,
+			),
+		setEnabled: (projectId: string, enabled: boolean) =>
+			request<ProjectReaderState>(
+				"PUT",
+				`/api/projects/${seg(projectId)}/reader`,
+				{
+					enabled,
+				},
+			),
+		ask: (projectId: string, body: AskRequest, signal: AbortSignal) =>
+			stream(`/api/projects/${seg(projectId)}/reader/ask`, body, signal),
+		suggest: (projectId: string, body: SuggestRequest, signal: AbortSignal) =>
+			stream(`/api/projects/${seg(projectId)}/reader/suggest`, body, signal),
+		interview: (
+			projectId: string,
+			body: InterviewRequest,
+			signal: AbortSignal,
+		) =>
+			stream(`/api/projects/${seg(projectId)}/reader/interview`, body, signal),
+		coverage: (projectId: string, signal: AbortSignal) =>
+			stream(`/api/projects/${seg(projectId)}/reader/coverage`, {}, signal),
+		notes: (projectId: string, body: NotesRequest) =>
+			request<NotesResponse>(
+				"POST",
+				`/api/projects/${seg(projectId)}/reader/notes`,
+				body,
+			),
+		notesCount: (projectId: string) =>
+			request<ReaderNotesCount>(
+				"GET",
+				`/api/projects/${seg(projectId)}/reader/notes`,
+			),
+		describe: (
+			projectId: string,
+			boardId: string,
+			itemId: string,
+			signal?: AbortSignal,
+		) =>
+			request<{ description: string }>(
+				"POST",
+				`/api/projects/${seg(projectId)}/reader/describe`,
+				{ boardId, itemId },
+				signal,
+			),
+		transcribe: (projectId: string, boardId: string, itemId: string) =>
+			request<{ transcriptItemId: string }>(
+				"POST",
+				`/api/projects/${seg(projectId)}/reader/transcribe`,
+				{ boardId, itemId },
+			),
+		admin: {
+			get: () => request<AdminReaderSettings>("GET", "/api/admin/reader"),
+			update: (settings: UpdateReaderSettingsRequest) =>
+				request<AdminReaderSettings>("PUT", "/api/admin/reader", settings),
+			test: () =>
+				request<ReaderConnectionTest>("POST", "/api/admin/reader/test"),
+			models: () =>
+				request<{ models: ReaderModelInfo[] }>(
+					"GET",
+					"/api/admin/reader/models",
+				).then((r) => r.models),
+			usage: () =>
+				request<{ months: ReaderUsageMonth[] }>(
+					"GET",
+					"/api/admin/reader/usage",
+				).then((r) => r.months),
+		},
 	},
 
 	files: {

@@ -83,20 +83,41 @@ comes back.
 
 <img alt="The project list: five projects with their format, your role, and when they were last edited" src="docs/assets/projects-light.png">
 
+### The Reader
+
+A script reader, the person a studio pays to read a draft closely and write notes. It is off
+until an admin connects a model (through [OpenRouter](https://openrouter.ai) with a key, or a
+model running at your own address) and an owner turns it on for a project, after being told
+where the text would go. Then you can ask it about your own story ("where was the key last
+seen?") and follow each place it names to the line; have it read a scene and leave short pencil
+marks in the margin with notes beside them; select a line and ask for other ways to say it,
+shown beneath the line in blue pencil until you accept one; interview a character from their
+frame; have it describe images and transcribe audio on the Desk; and get a page of coverage on a
+draft. It writes on the page only when asked, and never in ink until you accept.
+
+How far to trust it: it is built and tested end to end against a stand-in model that answers by
+rule, which proves the machinery (consent, references that follow their lines, notes for
+everyone, suggestions nobody else sees, failures in one plain sentence). It has not yet been
+measured against a real model. The quality targets, and the script that measures them, are in
+[`specs/003-the-reader/`](specs/003-the-reader/) and
+[`docs/development.md`](docs/development.md#run-the-evaluation). How to connect a model is in
+[`docs/self-hosting.md`](docs/self-hosting.md#connect-a-model-for-the-reader).
+
 ### Your work stays yours
 
 Import a Fountain file. Export Fountain, or a PDF in Courier 12 pt with a title page and page
-numbers. As owner, download an archive with the script, every board, and every uploaded file.
+numbers. As owner, download an archive with the script, every board, every uploaded file, and the
+Reader's notes.
 
 ### Self-hosted
 
 One `docker compose up -d` starts Scene and Postgres. There's no account to create anywhere else
-and no key to get. The first account on an instance is its admin, and the admin decides
+and no key to get; a model key is needed only if you want the Reader. The first account on an instance is its admin, and the admin decides
 whether anyone can sign up or only people with an invitation.
 
 ### What it does not do yet
 
-No AI features of any kind. No comments, named drafts, or beat board. No Final Draft (`.fdx`)
+No comments, named drafts, or beat board. No Final Draft (`.fdx`)
 import or export, and no find and replace. Uploads go to local disk, not S3 or another object
 store. Scene sends no email: invitations and password resets are links you pass on yourself.
 Phones and tablets can read a script but are not a writing target. [`docs/roadmap.md`](docs/roadmap.md)
@@ -140,11 +161,12 @@ Please read the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Report security prob
 Work starts as a written spec, which becomes a plan and a task list, using
 [Spec Kit](https://github.com/github/spec-kit). Version one is
 [`specs/001-writing-workspace/`](specs/001-writing-workspace/): the user stories, the data model,
-and the API contracts. How the interface looks and why, from the colours to the keyboard, is in
+and the API contracts. The Reader is [`specs/003-the-reader/`](specs/003-the-reader/). How the interface looks and why, from the colours to the keyboard, is in
 [`DESIGN.md`](DESIGN.md). The rules every change follows are in [`AGENTS.md`](AGENTS.md).
 
-Underneath: a Hono server with Drizzle and Postgres (PGlite in development), Hocuspocus and Yjs for live editing, and a
-React client with Tiptap for the Page and React Flow for the Desk.
+Underneath: a Hono server with Drizzle and Postgres (PGlite in development), Hocuspocus and Yjs for live editing, a
+React client with Tiptap for the Page and React Flow for the Desk, and the AI SDK for the
+Reader's connection to a model.
 
 ## Repository map
 
@@ -158,7 +180,7 @@ React client with Tiptap for the Page and React Flow for the Desk.
 │   └── shared/      Roles, permissions, and request schemas shared by server and web
 ├── specs/           Specs, plans, contracts, and tasks for each piece of work
 ├── docs/            Self-hosting, development, architecture, roadmap; images in assets/
-├── scripts/         The screenshot script and the social preview page
+├── scripts/         The screenshot script, the social preview page, and the Reader's evaluation
 ├── .github/         CI and release workflows, issue and pull request templates
 ├── .specify/        Spec Kit: the constitution, templates, and scripts
 ├── AGENTS.md        Working rules for people and coding agents

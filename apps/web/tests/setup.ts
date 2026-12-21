@@ -31,6 +31,11 @@ window.matchMedia = (media: string) =>
 		removeEventListener: () => {},
 	}) as unknown as MediaQueryList;
 
+// jsdom has neither of these. A download releases its address a second after the click, which can
+// be after the test that stubbed them has put the originals back.
+URL.createObjectURL ??= () => "blob:test";
+URL.revokeObjectURL ??= () => {};
+
 afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();

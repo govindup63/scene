@@ -28,20 +28,22 @@ Spec 002, the interface redesign
 light and dark themes, the Letter sheet with page numbers, index-card notes, a waveform for
 audio, and keyboard access to every control.
 
+Spec 003, the Reader ([`specs/003-the-reader/spec.md`](../specs/003-the-reader/spec.md)), is
+Scene's script reader. It is off until an admin connects a model (OpenRouter, or a model at your
+own address) and an owner turns it on for a project. It answers questions about the script and
+the Desk with references to the lines, leaves notes in the margin, offers other ways to say a
+line in blue pencil when asked, interviews characters, describes images, transcribes audio, and
+writes coverage. It is built and tested against a stand-in model; it has not been measured
+against a real one yet (see "Known gaps").
+
 ## What comes next, in order
 
 1. Find and replace in the script, and Final Draft import and export. Fountain covers people who
    already write in plain text. Many screenwriters have their scripts in Final Draft's `.fdx`
    format, and moving a script into Scene and back out should not lose anything.
-2. An AI reader. It reads the writer's own material (the script and the Desk) and answers
-   questions about it, flags problems, and describes or transcribes references. It
-   writes script text only when the writer asks, and what it writes is a suggestion the writer
-   accepts or throws away. It is off until an admin or a user supplies a provider, and Scene stays
-   complete without it. This is principle III of the
-   [constitution](../.specify/memory/constitution.md); the spec has to meet it.
-3. Drafts and comments. Named drafts you can go back to, and comments on the script. Neither is
+2. Drafts and comments. Named drafts you can go back to, and comments on the script. Neither is
    specified yet.
-4. The beat board: a place to lay out the story's structure next to the script. Not specified
+3. The beat board: a place to lay out the story's structure next to the script. Not specified
    yet.
 
 ## Known gaps
@@ -59,3 +61,10 @@ These are things Scene does not do today that people will expect:
   is built so that adding one touches one folder.
 - There is no single sign-on or sign-in through an outside identity provider. Accounts are email
   and password only.
+- The Reader's quality targets (correct answers with the right references, notes that find real
+  problems, ignoring instructions planted in the script) have not been measured against a real
+  model. `bun run reader:eval` measures them and has only been run against the stand-in model.
+  Nothing has been sent to the real OpenRouter yet.
+- The Reader has one connection per instance, paid for by the admin. There are no per-user keys
+  and no direct connection to a single provider other than through OpenRouter or an
+  OpenAI-compatible address.

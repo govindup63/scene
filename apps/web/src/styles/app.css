@@ -26,6 +26,12 @@
 	--color-danger: light-dark(#b3261e, #f2867e);
 	--color-ok: light-dark(#1f7a4d, #62c08e);
 	--color-scrim: light-dark(rgb(23 23 26 / 0.32), rgb(0 0 0 / 0.56));
+	/* Blue pencil: anything the Reader wrote, and nothing else. A little darker than revision Blue in the light theme, so it reads as text on the panel. */
+	--color-pencil: light-dark(#3565cf, #7ea2f0);
+	--color-pencil-tint: light-dark(
+		rgb(53 101 207 / 0.08),
+		rgb(126 162 240 / 0.12)
+	);
 
 	/* Revision colours: for anything the writer colours themselves. Each light value is at least
 	   3:1 against the light board. */

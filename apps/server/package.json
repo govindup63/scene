@@ -12,11 +12,14 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
+		"@ai-sdk/openai-compatible": "^3.0.109",
 		"@electric-sql/pglite": "^0.6.3",
 		"@hocuspocus/server": "^4.11.0",
 		"@hono/node-server": "^2.1.13",
+		"@openrouter/ai-sdk-provider": "^3.1.0",
 		"@scene/script": "workspace:*",
 		"@scene/shared": "workspace:*",
+		"ai": "^7.1.15",
 		"archiver": "^8.0.0",
 		"better-auth": "^1.7.30",
 		"drizzle-orm": "^0.45.4",

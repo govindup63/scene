@@ -14,7 +14,8 @@
 			"!specs",
 			"!**/dist",
 			"!**/data",
-			"!**/drizzle/meta"
+			"!**/drizzle/meta",
+			"!samples"
 		]
 	},
 	"formatter": {

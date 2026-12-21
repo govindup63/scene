@@ -6,6 +6,7 @@ import { checkSignUp } from "./auth/signup";
 import type { Config } from "./config";
 import type { Db } from "./db/client";
 import { ApiError, errorBody, handleError, notFound } from "./errors";
+import { readerRoutes } from "./reader/routes";
 import { createRealtime, type Realtime } from "./realtime/collab";
 import { adminRoutes } from "./routes/admin";
 import { archiveRoutes } from "./routes/archive";
@@ -79,6 +80,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 		characterRoutes,
 		fileRoutes,
 		archiveRoutes,
+		readerRoutes,
 	]) {
 		app.route("/api", routes(deps));
 	}

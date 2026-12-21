@@ -10,6 +10,8 @@ export interface Config {
 	authSecret: string;
 	// Read the client's address from X-Forwarded-For. Only safe behind a proxy that sets it.
 	trustProxy: boolean;
+	// Allows the Reader's scripted stand-in model, for automated tests only.
+	readerScripted: boolean;
 }
 
 type Env = Record<string, string | undefined>;
@@ -57,5 +59,6 @@ export async function loadConfig(env: Env = process.env): Promise<Config> {
 		publicUrl,
 		authSecret,
 		trustProxy: trustProxyText === "true",
+		readerScripted: nonEmpty(env.SCENE_READER_SCRIPTED) === "1",
 	};
 }

@@ -4,7 +4,12 @@ import {
 	TOOLS,
 	toolForKey,
 } from "../src/features/desk/tools";
-import { gridOpacity, zoomAbout, zoomPercent } from "../src/features/desk/zoom";
+import {
+	FIT_PADDING,
+	gridOpacity,
+	zoomAbout,
+	zoomPercent,
+} from "../src/features/desk/zoom";
 
 describe("board tools", () => {
 	it("has a single-letter shortcut for each tool, in toolbar order", () => {
@@ -60,5 +65,21 @@ describe("board zoom", () => {
 		const next = zoomAbout({ x: 100, y: 50, zoom: 0.5 }, 800, 600, 1);
 		// The board point in the middle of the view before: ((400 - 100) / 0.5, (300 - 50) / 0.5).
 		expect(next).toEqual({ x: 400 - 600, y: 300 - 500, zoom: 1 });
+	});
+});
+
+describe("fitting the board in view", () => {
+	const percent = (value: string) => Number(value.replace("%", ""));
+
+	it("leaves a small margin, so a board opens as large as it can", () => {
+		expect(percent(FIT_PADDING.top)).toBeLessThanOrEqual(6);
+		expect(percent(FIT_PADDING.left)).toBeLessThanOrEqual(6);
+		expect(percent(FIT_PADDING.right)).toBeLessThanOrEqual(6);
+	});
+
+	it("leaves more room at the bottom, where the tools float", () => {
+		expect(percent(FIT_PADDING.bottom)).toBeGreaterThan(
+			percent(FIT_PADDING.top),
+		);
 	});
 });

@@ -1,8 +1,8 @@
 # Run your own Scene
 
 This is a how-to for running Scene for yourself or a group with Docker Compose: installing it,
-the first account, configuration, HTTPS behind a reverse proxy, backups, and upgrades. The
-variables are listed in a reference table near the end.
+the first account, connecting a model for the Reader, configuration, HTTPS behind a reverse
+proxy, backups, and upgrades. The variables are listed in a reference table near the end.
 
 What has been run and what has not, so you know how much to trust each part:
 
@@ -10,6 +10,9 @@ What has been run and what has not, so you know how much to trust each part:
   up on Postgres 17, and an account, a project, and an uploaded file all survived
   `docker compose restart` and a full `docker compose down` followed by `up -d`.
 - The reverse proxy, backup, restore, and upgrade steps have not been run yet.
+- Connecting a model for the Reader has been run only against Scene's scripted stand-in model,
+  in development and in the end-to-end tests. Nothing in that section has been run against the
+  real OpenRouter or against a model at your own address yet.
 
 If something breaks, please open an issue with the output of `docker compose logs app`.
 
@@ -71,6 +74,118 @@ PUBLIC_URL=https://scene.example.com
 TRUST_PROXY=true
 ```
 
+## Connect a model for the Reader
+
+The Reader is Scene's script reader: writers can ask it about their script and boards, ask it to
+read a scene and leave notes, and ask it for other ways to say a line. It is off until an admin
+connects a model, and then off for each project until that project's owner turns it on. Scene
+works the same without it.
+
+Not run against a real provider yet. Everything below has been run against Scene's scripted
+stand-in model only (see "SCENE_READER_SCRIPTED" in the reference). The steps follow the code in
+`apps/server/src/reader/`, but nobody has yet saved a real OpenRouter key, picked a real model,
+and asked a real question. If you are the first, please open an issue with what happened.
+
+### Connect OpenRouter
+
+[OpenRouter](https://openrouter.ai) is one key for models from many providers.
+
+1. Make a key at https://openrouter.ai/keys. Give it a credit limit there if you want a hard cap
+   on spending; Scene's own limit (below) counts tokens, not money.
+2. Sign in to Scene as the admin, open the account menu, choose **Admin**, and go to the
+   **Reader** section.
+3. Choose **OpenRouter**, paste the key into **API key**, and choose **Save connection**. The
+   field empties, and from then on shows only "Saved, ending" and the key's last four
+   characters. The key is encrypted in the database and is never sent to a browser again.
+4. Under **Model**, search the list (it comes from OpenRouter) and choose one, then save.
+5. Choose **Test connection**. Scene sends one tiny request ("Are you there?"), with nothing from
+   any project in it, and shows the result.
+
+Every request to OpenRouter asks it to use only providers that do not store or train on prompts
+(OpenRouter's `data_collection: "deny"` preference, set in
+`apps/server/src/reader/model/openrouter.ts`). OpenRouter then passes the request to the
+provider of the model you chose, so that provider sees the text too.
+
+### Connect a model at your own address
+
+Any server that speaks the OpenAI-compatible chat protocol works: Ollama, llama.cpp's server,
+vLLM, LM Studio, and others.
+
+1. In **Admin**, **Reader**, choose **A model at your own address**.
+2. Enter the address of its API, the part before `/chat/completions`, for example
+   `http://192.168.1.20:11434/v1` for Ollama. Scene runs in a container, so `localhost` there is
+   the container itself: use the machine's address on your network instead.
+3. Enter a key only if your server wants one, and save.
+4. Choose a model from the list your server reports (`GET <address>/models`), save, and test.
+
+Some servers do not report how much a model can read (Ollama does not). Scene then assumes
+32,000 tokens and says, under each answer, which scenes it could not fit.
+
+### Choose a model
+
+- The Reader sends the whole script and the boards' text with every request. Pick a model that
+  can read that much: a feature script is very roughly 30,000 to 50,000 tokens. The list shows
+  "reads N tokens" for each model that reports it. When the material does not fit, the Reader
+  keeps the scenes nearest the writer and says exactly what it left out.
+- **Describe** for images needs a model that accepts images. Scene does not hide the action for
+  models that do not, so with one of those, describing fails with one of the Reader's failure
+  sentences. Which one depends on how the provider answers; this has not been tried.
+- The quality targets in `specs/003-the-reader/spec.md` (correct answers, notes that find real
+  problems, ignoring instructions planted in the script) are meant to be met by a current Claude
+  model through OpenRouter. They have not been measured yet; `bun run reader:eval` measures
+  them (see `docs/development.md`). A smaller or local model may fall well short.
+
+### The transcription model
+
+Transcription is optional. Under **Transcription**, choose a model that accepts audio; the list
+shows only those. It uses the same connection and key. When one is chosen, a selected audio card
+on the Desk offers **Transcribe**; when none is, the action is not shown.
+
+### The monthly limit
+
+Under **Monthly limit (tokens)** you can set how many tokens the whole instance may use in a
+calendar month (UTC), input and output together. The usage table beside it shows each month's
+totals and number of requests. Once the month's total reaches the limit, the Reader refuses new
+requests with "This instance has reached its limit for the month." An answer already being
+written finishes. The rest of Scene is not affected. Usage rows are kept when a project is
+deleted, so deleting a project does not give its tokens back.
+
+If the server cannot write a usage row (the database is briefly unreachable, say), the writer
+still gets their answer, and the server log gets a line starting
+`Reader usage was not recorded` with the project, user, feature, model, and token counts. That
+month's total is short by that much; the log line is how you find out.
+
+### What is sent where, and when
+
+Nothing leaves the server until an editor or owner asks for something in a project whose owner
+turned the Reader on. Before turning it on, the owner sees one sentence naming where the text
+will go. Turning it off stops any answer being written and sends nothing more.
+
+| When a writer asks to...                                                            | What is sent                                                                                                                                                 | To                        |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| Ask a question, get notes, get coverage, interview a character, use the blue pencil | The script as it is now, the text of every board (notes, link titles, image descriptions, transcripts), character names, and the conversation or instruction | The connected model       |
+| Describe an image                                                                   | That image's file                                                                                                                                            | The connected model       |
+| Transcribe an audio card                                                            | That audio file                                                                                                                                              | The transcription model   |
+| Test the connection (admin)                                                         | "Are you there?" and nothing else                                                                                                                            | The connected model       |
+| Open the model list (admin)                                                         | Only the key                                                                                                                                                 | The provider's model list |
+
+Conversations are kept in the writer's browser, not on the server. Notes are kept in the
+project, descriptions and transcripts on its boards. Suggestions are not kept anywhere unless
+the writer accepts one.
+
+### The variables this added
+
+The Reader is configured on the admin page, not with variables. It adds one variable, for tests
+only, and gives one existing variable a second job:
+
+- `SCENE_READER_SCRIPTED=1` lets an admin choose "Scripted (for tests)", a stand-in model that
+  answers from fixed rules with no network. The end-to-end tests set it. Do not set it on an
+  instance people use.
+- `AUTH_SECRET` (or the generated `auth-secret` file) is also what the saved API key is
+  encrypted with. If it changes, the saved key cannot be read: enter the key again. Until you
+  do, Reader requests fail. (The code does not catch this case specially, so the writer sees a
+  general failure sentence, not "An admin can fix it in settings". This has not been tried.)
+
 ## Put it behind a reverse proxy with HTTPS
 
 Not run yet. Scene does not terminate TLS itself; put a reverse proxy in front of it for HTTPS.
@@ -119,8 +234,9 @@ In two named Docker volumes:
 `docker compose down` keeps both volumes. `docker compose down -v` deletes them and everything in
 them.
 
-The `auth-secret` file signs everyone's sessions. If it is lost, every session ends and people
-have to sign in again; nothing else is lost.
+The `auth-secret` file signs everyone's sessions, and the Reader's saved API key is encrypted
+with a key made from it. If it is lost, every session ends and people have to sign in again, and
+an admin has to enter the Reader's API key again; nothing else is lost.
 
 ## Back up
 
@@ -185,14 +301,15 @@ Every value is optional. An empty value counts as not set.
 
 From `apps/server/src/config.ts`. `.env.example` lists the same names with the same defaults.
 
-| Variable       | Default                                                 | Meaning                                                                                                                                                                                             |
-| -------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`         | `3000`                                                  | Port the server listens on. Must be a whole number from 0 to 65535, or the server stops at start.                                                                                                   |
-| `PUBLIC_URL`   | `http://localhost:<PORT>`                               | Address people use to reach Scene. Used in invitation and reset links; sign-in requests must come from this origin. A trailing slash is removed.                                                    |
-| `DATABASE_URL` | empty                                                   | Postgres connection address. When empty, Scene runs an embedded database (PGlite) under `DATA_DIR/pg`, which is meant for development.                                                              |
-| `DATA_DIR`     | `./data`, resolved from the folder the server starts in | Where uploaded files (`files/`), the embedded database (`pg/`), and the generated `auth-secret` are kept.                                                                                           |
-| `AUTH_SECRET`  | generated                                               | Secret that signs sessions. When empty, Scene generates one on first start, saves it to `DATA_DIR/auth-secret`, and reuses it.                                                                      |
-| `TRUST_PROXY`  | `false`                                                 | `true` or `false`; anything else stops the server at start. When `true`, the client address for sign-in rate limits is the left-most `X-Forwarded-For` entry. When `false`, that header is ignored. |
+| Variable                | Default                                                 | Meaning                                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                  | `3000`                                                  | Port the server listens on. Must be a whole number from 0 to 65535, or the server stops at start.                                                                                                   |
+| `PUBLIC_URL`            | `http://localhost:<PORT>`                               | Address people use to reach Scene. Used in invitation and reset links; sign-in requests must come from this origin. A trailing slash is removed.                                                    |
+| `DATABASE_URL`          | empty                                                   | Postgres connection address. When empty, Scene runs an embedded database (PGlite) under `DATA_DIR/pg`, which is meant for development.                                                              |
+| `DATA_DIR`              | `./data`, resolved from the folder the server starts in | Where uploaded files (`files/`), the embedded database (`pg/`), and the generated `auth-secret` are kept.                                                                                           |
+| `AUTH_SECRET`           | generated                                               | Secret that signs sessions. When empty, Scene generates one on first start, saves it to `DATA_DIR/auth-secret`, and reuses it.                                                                      |
+| `TRUST_PROXY`           | `false`                                                 | `true` or `false`; anything else stops the server at start. When `true`, the client address for sign-in rate limits is the left-most `X-Forwarded-For` entry. When `false`, that header is ignored. |
+| `SCENE_READER_SCRIPTED` | empty                                                   | `1` lets an admin connect the Reader to the scripted stand-in model. For automated tests only; any other value is off.                                                                              |
 
 ### What `docker-compose.yml` sets
 

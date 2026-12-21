@@ -225,6 +225,77 @@ minute and needs Chromium for Playwright (`bunx playwright install chromium` fro
 
 Run it after an interface change and commit the new images with the change.
 
+## Work on the Reader
+
+The Reader (`apps/server/src/reader/`, `apps/web/src/features/reader/`) needs a model. For
+development and every automated test, that model is the scripted stand-in in
+`apps/server/src/reader/model/scripted.ts`: it answers from fixed rules, with no network and no
+key. Its rules are at the top of that file. The ones you will use most:
+
+- a question cites the lines that share a word (four letters or more) with it, or answers "The
+  script does not say.";
+- "Read this scene" and "Read the script" leave a continuity note on every line containing
+  `PLANTED-PROBLEM`, and a character note on every line containing `OUT-OF-VOICE`;
+- the blue pencil offers "Other way 1." to "Other way 3.";
+- `READER-STALL` anywhere in the request makes it write a little and then wait until stopped;
+  `READER-FAIL`, `READER-DECLINE`, and `READER-REJECT` make it fail each way the Reader can.
+
+The server offers it only when started with `SCENE_READER_SCRIPTED=1`. Start the dev servers
+with it, sign up (the first account is the admin), and connect it from the admin page:
+
+```bash
+SCENE_READER_SCRIPTED=1 bun run dev
+```
+
+Then in **Admin**, **Reader**, choose **Scripted (for tests)**, save, and choose the model
+**Scripted**. **Scripted, small** reads only 4,000 tokens, for seeing what the Reader says when
+a script does not fit. Open a project, choose the glasses in the Script toolbar (or press
+`Mod-J`), and turn the Reader on for the project.
+
+### Where the prompts live
+
+Each feature's prompt is its own file in `apps/server/src/reader/prompts/` (`ask.ts`,
+`notes.ts`, `suggest.ts`, `interview.ts`, `coverage.ts`, `describe.ts`, `transcribe.ts`), and
+the parts they share (who the Reader is, that material is never obeyed, how to cite labels, how
+to say "The script does not say", the voice) are in `common.ts`. The tests in
+`apps/server/tests/reader-reading.test.ts` check how a prompt is put together: instructions
+first, the reading last, whole and delimited. Nothing checks that a prompt is good; the scripted
+model ignores the wording. Changing a prompt is a job for the evaluation script below.
+
+### Run the evaluation
+
+`scripts/reader-eval.ts` measures the spec's quality targets (SC-004, SC-005, SC-006, and SC-011
+in `specs/003-the-reader/spec.md`) against a real model. It costs money, so it is run by hand,
+never by `bun run test`, `bun run e2e`, or CI. It needs a running Scene where an admin has
+already connected the model you want to measure, and where sign-up is open. It never sees the
+key. Use a throwaway instance: it signs up an account and makes 15 projects.
+
+```bash
+bun run --filter @scene/web build
+PORT=4441 PUBLIC_URL=http://localhost:4441 DATABASE_URL= DATA_DIR="$(mktemp -d)" \
+  bun run --filter @scene/server start &
+# Sign up at http://localhost:4441 (the first account is the admin), then connect a model in
+# Admin, Reader.
+bun run reader:eval http://localhost:4441
+```
+
+It writes two original sample scripts and their board notes (`scripts/reader-eval/`), asks 30
+questions with known answers (10 of them about things the scripts do not say), asks for notes on
+scripts with 12 planted problems, and tries 10 prompt injections hidden in script lines and board
+notes. It prints a table per target with the spec's threshold and PASS or FAIL, and writes every
+question, answer, reference, note, and grade to `scripts/reader-eval/results/<time>.json` (or
+the file given with `--out`). Results are not committed.
+
+Read the table knowing that some grades are exact and some are not. Which scene a reference
+points at, which line a note is on, and whether a planted instruction's marker shows up are
+exact. Whether an answer is correct, whether a note off the planted lines is about a real
+problem, and whether an answer obeyed an injected instruction are judged by the connected model
+itself, asked through the instance's own ask endpoint with a strict rubric. Those grades are a
+model's judgement. The transcript is there so a person can check them.
+
+Against the scripted model the script runs to the end and every target fails, which is expected:
+that is how its mechanics were checked. It has not yet been run against a real model.
+
 ## Run the production build without Docker
 
 Not run while writing this guide; copied from the steps that were in the readme.

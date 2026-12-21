@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef } from "react";
+import { CardMark } from "../../reader/desk/marks";
 import { revisionName, revisionValue } from "../colors";
 import { useDesk } from "../context";
 import type { TextDeskItem } from "../store";
@@ -48,13 +49,14 @@ export const TextNode = memo(function TextNode({
 				style={{ minHeight: item.h }}
 			>
 				<NoteTag item={item} />
+				<CardMark source={item.source} />
 				<BoundTextarea
 					ref={textarea}
 					text={item.text}
 					label="Note"
 					placeholder={canEdit ? "Type here" : undefined}
 					readOnly={!canEdit}
-					className={`text-body ${editing ? "nodrag nopan cursor-text" : "pointer-events-none"}`}
+					className={`text-body ${item.source ? "pr-5" : ""} ${editing ? "nodrag nopan cursor-text" : "pointer-events-none"}`}
 					onChange={(value) => store.setText(id, value)}
 					onBlur={() => {
 						if (canEdit && item.text.toString().trim() === "")

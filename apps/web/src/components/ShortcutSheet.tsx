@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
 	createContext,
 	type ReactNode,
@@ -12,12 +13,19 @@ import { ELEMENT_LABELS } from "../features/page/schema";
 import {
 	FOCUS_SHORTCUT,
 	MARGIN_SHORTCUT,
+	PENCIL_SHORTCUT,
+	READER_SHORTCUT,
 	TITLE_PAGE_SHORTCUT,
 } from "../features/page/shortcuts";
+import { readerKeys } from "../features/reader/state";
+import { api } from "../lib/api";
 import { Dialog } from "./Dialog";
 import { Shortcut } from "./KeyCap";
 
 type Entry = { label: string; keys: string[] };
+
+const READER_ENTRY = "Ask the Reader";
+const PENCIL_ENTRY = "Blue pencil";
 
 // Keys are in the keymap form KeyCap reads ("Mod-Shift-z"); a second entry is an alternative.
 // Each value comes from the code that handles it, so the sheet cannot drift from it.
@@ -36,6 +44,8 @@ export const SHORTCUT_GROUPS: { name: string; entries: Entry[] }[] = [
 			{ label: "Underline", keys: ["Mod-u"] },
 			{ label: "Title page", keys: [TITLE_PAGE_SHORTCUT] },
 			{ label: "Margin", keys: [MARGIN_SHORTCUT] },
+			{ label: READER_ENTRY, keys: [READER_SHORTCUT] },
+			{ label: PENCIL_ENTRY, keys: [PENCIL_SHORTCUT] },
 			{ label: "Focus mode", keys: [FOCUS_SHORTCUT] },
 			{ label: "Leave focus mode", keys: ["Escape"] },
 			{ label: "Open a character cue on the Desk", keys: ["Mod-Enter"] },
@@ -50,6 +60,7 @@ export const SHORTCUT_GROUPS: { name: string; entries: Entry[] }[] = [
 			{ label: "Delete", keys: DESK_KEYS.delete },
 			{ label: "Undo", keys: [DESK_KEYS.undo] },
 			{ label: "Redo", keys: DESK_KEYS.redo },
+			{ label: READER_ENTRY, keys: [READER_SHORTCUT] },
 		],
 	},
 	{
@@ -102,18 +113,36 @@ export function ShortcutSheetProvider({ children }: { children: ReactNode }) {
 				title="Keyboard shortcuts"
 				size="lg"
 			>
-				<div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
-					{SHORTCUT_GROUPS.map((group, index) => (
-						<Group
-							key={group.name}
-							name={group.name}
-							entries={group.entries}
-							className={index === 0 ? "sm:row-span-2" : ""}
-						/>
-					))}
-				</div>
+				<ShortcutGroups />
 			</Dialog>
 		</OpenContext.Provider>
+	);
+}
+
+// The Reader's keys are listed only where there is a Reader: with no model connected, nothing
+// on any screen mentions it.
+function ShortcutGroups() {
+	const reader = useQuery({
+		queryKey: readerKeys.instance,
+		queryFn: api.reader.instance,
+		retry: false,
+	});
+	const hasReader = reader.data?.connected === true;
+	return (
+		<div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+			{SHORTCUT_GROUPS.map((group, index) => (
+				<Group
+					key={group.name}
+					name={group.name}
+					entries={group.entries.filter(
+						(entry) =>
+							hasReader ||
+							(entry.label !== READER_ENTRY && entry.label !== PENCIL_ENTRY),
+					)}
+					className={index === 0 ? "sm:row-span-2" : ""}
+				/>
+			))}
+		</div>
 	);
 }
 

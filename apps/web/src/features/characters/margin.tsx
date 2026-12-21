@@ -27,6 +27,8 @@ import {
 import { useSceneCharacters } from "../page/context";
 import { MARGIN_SHORTCUT } from "../page/shortcuts";
 import { useProject } from "../projects/ProjectContext";
+import { InterviewButton } from "../reader/interview/InterviewButton";
+import { useProjectReader } from "../reader/state";
 import { placeFrame } from "./frame";
 import { useCharacters } from "./queries";
 import { displayName, type MarginEntry, marginEntries } from "./summary";
@@ -41,7 +43,7 @@ function readOpen(projectId: string): boolean {
 	}
 }
 
-function writeOpen(projectId: string, open: boolean) {
+export function writeMarginOpen(projectId: string, open: boolean) {
 	try {
 		localStorage.setItem(marginKey(projectId), open ? "open" : "closed");
 	} catch {
@@ -55,7 +57,7 @@ export function useMarginOpen(projectId: string): [boolean, () => void] {
 	const [open, setOpen] = useState(() => readOpen(projectId));
 	const toggle = useCallback(() => {
 		setOpen((current) => {
-			writeOpen(projectId, !current);
+			writeMarginOpen(projectId, !current);
 			return !current;
 		});
 	}, [projectId]);
@@ -105,12 +107,15 @@ export function MarginList({
 	canEdit,
 	creating,
 	onCreate,
+	interview = false,
 }: {
 	projectId: string;
 	entries: MarginEntry[];
 	canEdit: boolean;
 	creating: string | null;
 	onCreate: (name: string) => void;
+	// The Reader is on and this person can use it, so each character can be interviewed.
+	interview?: boolean;
 }) {
 	if (entries.length === 0) {
 		return (
@@ -127,10 +132,17 @@ export function MarginList({
 					aria-label={entry.name}
 					className="flex flex-col gap-3 border-t border-rule px-4 py-4 first:border-t-0"
 				>
-					<div className="flex items-baseline justify-between gap-2">
-						<h3 className="truncate font-script text-body font-bold text-ink">
+					<div className="flex items-center gap-2">
+						<h3 className="min-w-0 flex-1 truncate font-script text-body font-bold text-ink">
 							{entry.name}
 						</h3>
+						{interview && entry.character ? (
+							<InterviewButton
+								characterId={entry.character.id}
+								name={entry.character.name}
+								className="-my-1"
+							/>
+						) : null}
 						{entry.boardId ? (
 							<Link
 								to={`/p/${projectId}/desk/${entry.boardId}${entry.frameId ? `?focus=${entry.frameId}` : ""}`}
@@ -222,14 +234,19 @@ function CharacterNotes({ entry }: { entry: MarginEntry }) {
 	);
 }
 
-// The margin's frame: beside the page, or over the canvas as a drawer on narrow windows.
+// The margin's frame: beside the page, or over the canvas as a drawer on narrow windows. The
+// Reader shares it, with its own `label` and a `header` in place of the margin's title.
 export function MarginPanel({
 	drawer,
 	onClose,
+	label = "Margin",
+	header = <h2 className="text-label text-ink">In this scene</h2>,
 	children,
 }: {
 	drawer: boolean;
 	onClose: () => void;
+	label?: string;
+	header?: ReactNode;
 	children: ReactNode;
 }) {
 	useEffect(() => {
@@ -242,15 +259,15 @@ export function MarginPanel({
 	}, [drawer, onClose]);
 	return (
 		<aside
-			aria-label="Margin"
+			aria-label={label}
 			data-drawer={drawer}
 			className={`flex w-72 shrink-0 animate-panel-in flex-col overflow-y-auto border-l border-rule bg-surface ${drawer ? "absolute inset-y-0 right-0 z-floating shadow-overlay" : ""}`}
 		>
-			<div className="flex h-11 shrink-0 items-center justify-between border-b border-rule pr-2 pl-4">
-				<h2 className="text-label text-ink">In this scene</h2>
+			<div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-rule pr-2 pl-4">
+				{header}
 				{drawer ? (
 					<IconButton
-						label="Close margin"
+						label={`Close ${label.toLowerCase()}`}
 						shortcut="Escape"
 						size="sm"
 						icon={<X size={16} strokeWidth={1.5} />}
@@ -265,18 +282,14 @@ export function MarginPanel({
 
 const NEW_BOARD_NAME = "Characters";
 
-// The characters who speak in the scene holding the cursor, with what the Desk knows about them.
-export function Margin({
-	drawer,
-	onClose,
-}: {
-	drawer: boolean;
-	onClose: () => void;
-}) {
+// The characters who speak in the scene holding the cursor, with what the Desk knows about them:
+// the margin's content, without its frame. It is the Scene tab of the right-hand panel.
+export function MarginBody() {
 	const { project, canEdit } = useProject();
 	const projectId = project.id;
 	const names = useSceneCharacters();
 	const characters = useCharacters(projectId);
+	const { state: reader } = useProjectReader();
 	const queryClient = useQueryClient();
 	const toast = useToast();
 	const boardsQuery = useQuery({
@@ -361,7 +374,7 @@ export function Margin({
 	}
 
 	return (
-		<MarginPanel drawer={drawer} onClose={onClose}>
+		<>
 			{boardIds.map((boardId) => (
 				<BoardReader key={boardId} boardId={boardId} onRead={onRead} />
 			))}
@@ -371,7 +384,8 @@ export function Margin({
 				canEdit={canEdit}
 				creating={creating}
 				onCreate={(name) => void create(name)}
+				interview={reader?.canUse === true}
 			/>
-		</MarginPanel>
+		</>
 	);
 }

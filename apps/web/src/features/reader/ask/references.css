@@ -1,0 +1,27 @@
+/* A line the Reader cited: the highlighter behind its text, fading over 1.2 s. While the
+   highlighter is behind it the text is `on-mark`, as a selection's is: in the dark theme ink on
+   the highlighter is 6.9:1, under the 7:1 text on `mark` needs. With reduced motion it stays
+   solid until the decoration is taken away at the same moment. */
+.reader-cited {
+	background-color: var(--color-mark);
+	color: var(--color-on-mark);
+	animation: reader-cite 1.2s var(--ease-standard) forwards;
+}
+
+@keyframes reader-cite {
+	0%,
+	40% {
+		background-color: var(--color-mark);
+		color: var(--color-on-mark);
+	}
+	100% {
+		background-color: transparent;
+		color: var(--color-ink);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.reader-cited {
+		animation: none;
+	}
+}

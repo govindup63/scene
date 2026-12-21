@@ -36,6 +36,7 @@ import {
 	DEFAULT_SIZE,
 } from "../desk/store";
 import { useProject } from "../projects/ProjectContext";
+import { InterviewButton } from "../reader/interview/InterviewButton";
 import { freeSpot } from "./assign";
 import { useCharacters } from "./queries";
 import { renameInScript } from "./rename";
@@ -151,6 +152,9 @@ export const CharacterFrameNode = memo(function CharacterFrameNode({
 						<span
 							className={`nodrag flex transition-opacity duration-press group-focus-within:opacity-100 group-hover:opacity-100 [&_.btn]:text-current [&_.btn]:hover:bg-current/15 ${selected ? "opacity-100" : "opacity-0"}`}
 						>
+							{name ? (
+								<InterviewButton characterId={item.characterRef} name={name} />
+							) : null}
 							{name ? (
 								<IconButton
 									label={`Rename ${name}`}
