@@ -68,7 +68,9 @@ async function importScript(page: Page, text: string) {
 // crashes and gross slowdowns, with limits loose enough not to fail on a busy runner.
 const onCi = Boolean(process.env.CI);
 const TYPING_P95_MS = onCi ? 400 : 100;
-const LONG_FRAMES_ALLOWED = onCi ? 30 : 2;
+// A busy runner has given 0 to 33 long frames out of about 250 for the same code, so only a pan
+// where most frames are long fails there.
+const LONG_FRAMES_ALLOWED = onCi ? 120 : 2;
 
 test("typing in a 120-page script stays responsive", async ({ browser }) => {
 	test.setTimeout(180_000);
