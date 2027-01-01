@@ -1,6 +1,6 @@
 # Scene: one image that serves the API, live editing at /collab, and the web client.
 
-FROM oven/bun:1.4 AS bun
+FROM oven/bun:1.5 AS bun
 
 # Install every dependency and build the web client.
 FROM node:26-slim AS build
